@@ -26,6 +26,10 @@ import {
 /**
  * BrandProduct extends the Product model to filter pricelist items by brand.
  * 
+ * OPTIMIZED HYBRID VERSION:
+ * - When NO filtering needed → Delegate to Odoo's native super.get_price() (fast)
+ * - When filtering IS needed → Use manual calculation with filtered items (correct)
+ * 
  * This override ensures that when a product has a brand, only pricelist items
  * matching that brand are used for price calculation. Global pricelist items
  * (without a brand) are excluded for branded products.
@@ -34,6 +38,11 @@ const BrandProduct = (Product) => class BrandProduct extends Product {
     /**
      * @override
      * Calculate product price using pricelist, filtering items by brand.
+     * 
+     * OPTIMIZED HYBRID APPROACH:
+     * 1. Early exit checks to skip unnecessary work
+     * 2. If no brand/margin filtering needed → delegate to super.get_price() (fast path)
+     * 3. If filtering needed → filter items and calculate price manually (correct path)
      * 
      * For products with a brand:
      * - Only pricelist items matching the product's brand are considered
@@ -48,15 +57,15 @@ const BrandProduct = (Product) => class BrandProduct extends Product {
      * @returns {Number} The calculated price
      */
     get_price(pricelist, quantity) {
-        // If no pricelist provided, return list price
+        // 1. VALIDATION: If no pricelist provided, return list price
         if (!pricelist) {
             return this.lst_price || 0;
         }
-        
-        // Get POS instance
+            
+        // 2. GET POS INSTANCE
         const pos = getPosInstance(this);
         
-        // Get effective pricelist (customer's pricelist from order if available)
+        // 3. GET EFFECTIVE PRICELIST (customer's pricelist from order if available)
         let effectivePricelist = getEffectivePricelist(this, pricelist, pos);
         
         // Validate effectivePricelist before proceeding
@@ -69,78 +78,117 @@ const BrandProduct = (Product) => class BrandProduct extends Product {
             }
         }
         
-        // Extract product brand ID
-        const productBrandId = extractBrandId(this.sh_brand_id);
-        
-        // Calculate product's current margin percentage for margin-based filtering
-        const productMarginPct = calculateProductMargin(this);
-        
-        // Apply brand and margin filtering if pricelist has items
-        if (effectivePricelist.items && effectivePricelist.items.length > 0) {
-            // Filter pricelist items by brand and margin
-            const filteredItems = filterPricelistItems(
-                effectivePricelist.items,
-                productBrandId,
-                productMarginPct
-            );
-            
-            // If matching items exist, use them for price calculation
-            if (filteredItems.length > 0) {
-                // Log pricelist info and applied rules
-                console.log(
-                    '[PRICELIST] Using pricelist:', 
-                    effectivePricelist.name || effectivePricelist.id, 
-                    '| Items:', 
-                    filteredItems.length, 
-                    'of', 
-                    effectivePricelist.items.length, 
-                    'matched'
-                );
-                
-                // Sort filtered items by sequence (lower sequence = higher priority)
-                const sortedItems = sortPricelistItemsBySequence(filteredItems);
-                
-                // Calculate price from filtered and sorted items
-                const basePrice = this.lst_price || 0;
-                const calculatedPrice = calculatePriceFromItems(
-                    sortedItems,
-                    basePrice,
-                    quantity,
-                    this,
-                    effectivePricelist
-                );
-                
-                // If valid price was calculated, return it
-                if (calculatedPrice !== null && calculatedPrice !== undefined) {
-                    return calculatedPrice;
-                }
-            } else {
-                // No matching items found - return list price without discount
-                return this.lst_price || 0;
-            }
+        // 4. EARLY EXIT: If no items, delegate directly to Odoo
+        if (!effectivePricelist.items || effectivePricelist.items.length === 0) {
+            return this._callSuperGetPrice(effectivePricelist, quantity);
         }
         
-        // Default behavior: use effective pricelist (for products without brands and no filtering needed)
-        // Make sure effectivePricelist is still valid before calling super
-        if (!effectivePricelist || !effectivePricelist.id) {
+        // 5. EXTRACT BRAND ID (once)
+        const productBrandId = extractBrandId(this.sh_brand_id);
+        
+        // 6. CHECK IF MARGIN FILTERING IS NEEDED (avoid unnecessary margin calculation)
+        const needsMarginFilter = effectivePricelist.items.some(item => 
+            item && (item.margin_percentage_from || item.margin_percentage_to)
+        );
+        
+        // 7. CHECK IF BRAND FILTERING IS NEEDED
+        const needsBrandFilter = effectivePricelist.items.some(item => 
+            item && (item.applied_on === 'brand' || item.applied_on === '5_brand') && item.sh_brand_id
+        );
+        
+        // 8. FAST PATH: If no custom filtering needed, delegate directly to Odoo
+        if (!productBrandId && !needsMarginFilter && !needsBrandFilter) {
+            // No brand on product and no margin/brand rules → use Odoo's native logic
+            return this._callSuperGetPrice(effectivePricelist, quantity);
+        }
+        
+        // 9. CALCULATE MARGIN ONLY IF NEEDED (expensive operation)
+        const productMarginPct = needsMarginFilter ? calculateProductMargin(this) : 0;
+        
+        // 10. FILTER ITEMS BY BRAND AND MARGIN (fast operation)
+        const filteredItems = filterPricelistItems(
+            effectivePricelist.items,
+            productBrandId,
+            productMarginPct
+        );
+        
+        // 11. HANDLE FILTERED RESULTS
+        if (filteredItems.length === 0) {
+            // No matching items found - return list price without discount
+            return this.lst_price || 0;
+        }
+        
+        // 12. OPTIMIZATION: If all items passed (no filtering occurred), use Odoo's native logic
+        if (filteredItems.length === effectivePricelist.items.length) {
+            return this._callSuperGetPrice(effectivePricelist, quantity);
+        }
+        
+        // 13. FILTERING OCCURRED → USE MANUAL CALCULATION
+        // Sort filtered items by sequence (lower sequence = higher priority)
+        const sortedItems = sortPricelistItemsBySequence(filteredItems);
+        
+        // Log for debugging
+        console.log(
+            '[PRICELIST] Filtered:', 
+            effectivePricelist.name || effectivePricelist.id, 
+            '|', 
+            filteredItems.length, 
+            'of', 
+            effectivePricelist.items.length, 
+            'items match'
+        );
+        
+        // Calculate price from filtered and sorted items
+        // We MUST use manual calculation here because Odoo's native get_price()
+        // doesn't use the items property we set - it accesses items differently
+        const basePrice = this.lst_price || 0;
+        const calculatedPrice = calculatePriceFromItems(
+            sortedItems,
+            basePrice,
+            quantity,
+            this,
+            effectivePricelist
+        );
+        
+        // If valid price was calculated, return it
+        if (calculatedPrice !== null && calculatedPrice !== undefined) {
+            return calculatedPrice;
+        }
+        
+        // Fallback to list price if no valid price calculated
+        return this.lst_price || 0;
+    }
+    
+    /**
+     * Helper method to safely call super.get_price() with validation
+     * Used for the fast path when no brand/margin filtering is needed
+     * @param {Object} pricelist - Pricelist to use
+     * @param {Number} quantity - Quantity for calculation
+     * @returns {Number} Calculated price
+     */
+    _callSuperGetPrice(pricelist, quantity) {
+        // Validate pricelist before calling super
+        if (!pricelist || !pricelist.id) {
             return this.lst_price || 0;
         }
         
         let price = null;
         try {
-            price = super.get_price(effectivePricelist, quantity);
+            price = super.get_price(pricelist, quantity);
+            
             // Validate the calculated price
             if (price === null || price === undefined || isNaN(price) || !isFinite(price)) {
-                console.warn('[PRICELIST] Invalid price calculated, using list price');
+                console.warn('[PRICELIST] Invalid price from super.get_price(), using list price');
                 price = this.lst_price || 0;
             }
+            
             // Ensure price is not negative
             if (price < 0) {
-                console.warn('[PRICELIST] Negative price calculated, using list price');
+                console.warn('[PRICELIST] Negative price from super.get_price(), using list price');
                 price = this.lst_price || 0;
             }
         } catch (error) {
-            console.error('[PRICELIST] Error in price calculation:', error);
+            console.error('[PRICELIST] Error in super.get_price():', error);
             price = this.lst_price || 0;
         }
         

@@ -47,7 +47,7 @@ export function calculateProductMargin(product) {
         return 0.0;
     }
     
-    return ((pv - cost) / pv) * 100.0;
+    return ((pv - cost) / cost) * 100.0;
 }
 
 /**
