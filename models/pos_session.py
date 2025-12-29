@@ -1,207 +1,98 @@
- # -*- coding: utf-8 -*-
-from odoo import models, fields, api
+# -*- coding: utf-8 -*-
+"""
+POS Session  Margin-Based Pricelist Item Loader
+================================================
+
+This module enriches POS pricelist items with margin constraints:
+    - margin_percentage_from
+    - margin_percentage_to
+"""
+
 import logging
+import time
+from odoo import models
 
 _logger = logging.getLogger(__name__)
+
+# Hard safety limits
+_MAX_PRICELIST_ITEMS = 50000
+_SLOW_LOG_THRESHOLD_MS = 300
+
 
 class PosSession(models.Model):
     _inherit = "pos.session"
 
+    # -------------------------------------------------------------------------
+    # POS PRODUCT LOADER EXTENSION
+    # -------------------------------------------------------------------------
     def _loader_params_product_product(self):
-        """Add sh_brand_id and standard_price to product fields loaded in POS"""
+        """
+        Ensure `standard_price` is available in POS.
+
+        Required for margin computation in pricelist applicability
+        (JS and/or backend logic).
+        """
         params = super()._loader_params_product_product()
-        params.setdefault('search_params', {}).setdefault('fields', [])
-        
-        fields_to_add = ['sh_brand_id', 'standard_price']
-        for field in fields_to_add:
-            if field not in params['search_params']['fields']:
-                params['search_params']['fields'].append(field)
-        
-        _logger.debug('[PRICELIST LOADER] Product fields: %s', params['search_params']['fields'])
+        search_params = params.setdefault("search_params", {})
+        fields = search_params.setdefault("fields", [])
+
+        if "standard_price" not in fields:
+            fields.append("standard_price")
+
         return params
 
-    def _product_pricelist_item_fields(self):
-        """Add custom fields to pricelist items"""
-        fields = super()._product_pricelist_item_fields()
-        custom_fields = ['sh_brand_id', 'margin_percentage_from', 'margin_percentage_to', 'applied_on']
-        
-        for field in custom_fields:
-            if field not in fields:
-                fields.append(field)
-        
-        _logger.debug('[PRICELIST LOADER] Pricelist item fields: %s', fields)
-        return fields
-
-    def _get_all_pricelist_ids(self):
-        """Get all pricelist IDs that should be loaded in POS.
-        
-        This includes:
-        - Pricelists configured in POS config (available_pricelist_ids)
-        - Pricelists assigned to active customers (partners)
-        
-        Returns:
-            list: List of unique pricelist IDs
+    # -------------------------------------------------------------------------
+    # POS PRICELIST ITEM ENRICHMENT
+    # -------------------------------------------------------------------------
+    def _get_pos_ui_product_pricelist_item(self, params):
         """
-        pricelist_ids = []
-        
-        if self.config_id.use_pricelist:
-            try:
-                # Get the POS configuration's available pricelists
-                pricelist_ids.extend(self.config_id.available_pricelist_ids.ids)
-            except Exception as e:
-                _logger.error(
-                    '[PRICELIST LOADER] Error getting POS config pricelists: %s', 
-                    str(e)
-                )
-            
-            try:
-                # Get pricelists from customers (partners) using ORM
-                customer_pricelists = self.env['res.partner'].search([
-                    ('property_product_pricelist', '!=', False),
-                    ('active', '=', True)
-                ]).mapped('property_product_pricelist')
-                pricelist_ids.extend(customer_pricelists.ids)
-            except Exception as e:
-                _logger.error(
-                    '[PRICELIST LOADER] Error getting customer pricelists: %s', 
-                    str(e)
-                )
-        
-        # Remove duplicates while preserving order
-        seen = set()
-        unique_ids = [x for x in pricelist_ids if not (x in seen or seen.add(x))]
-        
-        _logger.debug('[PRICELIST LOADER] All pricelist IDs to load: %s', unique_ids)
-        return unique_ids
+        Inject margin fields into POS pricelist items.
 
-    def _loader_params_product_pricelist(self):
-        """CRITICAL FIX: Load ALL pricelists with their items"""
-        params = super()._loader_params_product_pricelist()
-        
-        if self.config_id.use_pricelist:
-            try:
-                # Get all pricelist IDs using helper method
-                all_pricelist_ids = self._get_all_pricelist_ids()
-                
-                # Update domain to include all pricelists
-                if all_pricelist_ids:
-                    params['search_params']['domain'] = [('id', 'in', all_pricelist_ids)]
-            except Exception as e:
-                _logger.error(
-                    '[PRICELIST LOADER] Error in _loader_params_product_pricelist: %s', 
-                    str(e)
-                )
-                # Continue with default behavior if error occurs
-            
-            # CRITICAL: Ensure we include pricelist items
-            # Add a field to load the items
-            if 'fields' not in params['search_params']:
-                params['search_params']['fields'] = []
-            
-            # Ensure we have the fields we need
-            if 'id' not in params['search_params']['fields']:
-                params['search_params']['fields'].append('id')
-            if 'name' not in params['search_params']['fields']:
-                params['search_params']['fields'].append('name')
-            if 'display_name' not in params['search_params']['fields']:
-                params['search_params']['fields'].append('display_name')
-            if 'discount_policy' not in params['search_params']['fields']:
-                params['search_params']['fields'].append('discount_policy')
-        
-        return params
-
-    def _pos_ui_models(self):
-        """Override to ensure pricelists are loaded with items"""
-        result = super()._pos_ui_models()
-        
-        # Get pricelists with items
-        if 'product.pricelist' in result:
-            params = result['product.pricelist']
-            
-            # Ensure we're loading all necessary pricelists
-            if self.config_id.use_pricelist:
-                try:
-                    # Get all pricelist IDs using helper method
-                    all_pricelist_ids = self._get_all_pricelist_ids()
-                    
-                    if all_pricelist_ids:
-                        # Update the domain
-                        params.setdefault('search_params', {}).setdefault('domain', [])
-                        params['search_params']['domain'] = [('id', 'in', all_pricelist_ids)]
-                except Exception as e:
-                    _logger.error(
-                        '[PRICELIST LOADER] Error in _pos_ui_models: %s', 
-                        str(e)
-                    )
-                    # Continue with default behavior if error occurs
-        
-        return result
-
-    def _loader_params_product_pricelist_item(self):
-        """Ensure pricelist items are loaded with our custom fields"""
-        params = super()._loader_params_product_pricelist_item()
-        
-        # Add our custom fields
-        if 'fields' not in params.get('search_params', {}):
-            params.setdefault('search_params', {})['fields'] = []
-        
-        fields_to_add = ['sh_brand_id', 'margin_percentage_from', 'margin_percentage_to', 'applied_on']
-        for field in fields_to_add:
-            if field not in params['search_params']['fields']:
-                params['search_params']['fields'].append(field)
-        
-        return params
-
-    def get_pricelist_by_id(self, pricelist_id):
-        """Load a specific pricelist with its items for POS.
-        
-        This method is called from JavaScript via RPC on the current session.
-        self is the session recordset (called with [[session_id], pricelist_id]).
-        
-        :param pricelist_id: The pricelist ID to load
-        :return: Pricelist data with items, or None if error
+        Rules:
+        - NO business logic here
+        - NO per-item SQL
+        - Pure data enrichment
+        - Cache-backed & company-safe
         """
-        # self is already the session recordset (called via RPC on the session)
-        self.ensure_one()
-        
-        try:
-            pricelist = self.env['product.pricelist'].browse(pricelist_id)
-            if not pricelist.exists():
-                _logger.error('[PRICELIST RPC] Pricelist %s does not exist', pricelist_id)
-                return None
-            
-            # Get pricelist basic info
-            pricelist_data = {
-                'id': pricelist.id,
-                'name': pricelist.name,
-                'display_name': pricelist.display_name,
-                'discount_policy': pricelist.discount_policy,
-                'items': []
-            }
-        except Exception as e:
-            _logger.error(
-                '[PRICELIST RPC] Error loading pricelist %s: %s', 
-                pricelist_id, 
-                str(e)
+        items = super()._get_pos_ui_product_pricelist_item(params)
+        if not items:
+            return items
+
+        item_count = len(items)
+        if item_count > _MAX_PRICELIST_ITEMS:
+            _logger.warning(
+                "POS loading unusually high number of pricelist items: %s",
+                item_count,
             )
-            return None
-        
-        try:
-            # Get pricelist items with all necessary fields
-            item_fields = self._product_pricelist_item_fields()
-            items = self.env['product.pricelist.item'].search_read(
-                [('pricelist_id', '=', pricelist_id)],
-                item_fields
+
+        start = time.perf_counter()
+
+        # Always resolve company safely
+        company_id = self.company_id.id or self.env.company.id
+
+        # Cached margin map (1 entry per company)
+        margin_map = (
+            self.env["product.pricelist.item"]
+            ._get_margin_map(company_id)
+        )
+
+        # Attach margin fields (hot path: pure dict lookup)
+        for item in items:
+            margins = margin_map.get(item["id"])
+            if margins:
+                item["margin_percentage_from"] = margins[0]
+                item["margin_percentage_to"] = margins[1]
+            else:
+                item["margin_percentage_from"] = 0.0
+                item["margin_percentage_to"] = 0.0
+
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        if elapsed_ms > _SLOW_LOG_THRESHOLD_MS:
+            _logger.info(
+                "POS pricelist margin enrichment: %s items in %.1f ms (company=%s)",
+                item_count,
+                elapsed_ms,
+                company_id,
             )
-            pricelist_data['items'] = items
-            _logger.debug('[PRICELIST RPC] Loaded pricelist %s with %s items', pricelist_id, len(items))
-        except Exception as e:
-            _logger.error(
-                '[PRICELIST RPC] Error loading pricelist items for pricelist %s: %s', 
-                pricelist_id, 
-                str(e)
-            )
-            # Return pricelist data without items rather than failing completely
-            pricelist_data['items'] = []
-        
-        return pricelist_data
+
+        return items

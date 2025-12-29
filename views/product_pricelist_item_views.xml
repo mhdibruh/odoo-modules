@@ -1,17 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Inherit pricelist item form to add Brand field -->
-    <record id="view_pricelist_item_form_inherit_brand" model="ir.ui.view">
-        <field name="name">product.pricelist.item.form.brand</field>
-        <field name="model">product.pricelist.item</field>
-        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='applied_on']" position="after">
-                <field name="sh_brand_id" attrs="{'invisible': [('applied_on', '!=', 'brand')]}"/>
-            </xpath>
-        </field>
-    </record>
-
     <!-- View to add margin percentage fields - styled like Marges field -->
     <record id="view_pricelist_item_form_margin" model="ir.ui.view">
         <field name="name">product.pricelist.item.form.margin</field>

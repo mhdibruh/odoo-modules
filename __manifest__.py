@@ -7,19 +7,14 @@
     "author": "Softarena",
     "website": "https://www.softarena.ma",
     "license": "LGPL-3",
-    "depends": ["product", "sale", "point_of_sale", "sh_product_brand"],
+    "depends": ["product", "sale", "point_of_sale"],
     "data": [
         "views/product_pricelist_item_views.xml",
 
     ],
     "assets": {
         "point_of_sale.assets": [
-            "sh_list_vt/static/src/js/pos_pricelist_constants.js",
-            "sh_list_vt/static/src/js/pos_pricelist_utils.js",
-            "sh_list_vt/static/src/js/pos_pricelist_filter.js",
-            "sh_list_vt/static/src/js/pos_pricelist_calculator.js",
-            "sh_list_vt/static/src/js/pos_pricelist_rpc.js",
-            "sh_list_vt/static/src/js/pos_pricelist_brand.js",
+            "sh_list_vt/static/src/js/pos_pricelist_rule.js",
         ],
     },
     "installable": True,
