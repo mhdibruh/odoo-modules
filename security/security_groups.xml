@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Dashboard User Group -->
+        <record id="group_dashboard_user" model="res.groups">
+            <field name="name">Dashboard User</field>
+            <field name="category_id" ref="base.module_category_services"/>
+            <field name="comment">Can view and use dashboards</field>
+        </record>
+
+        <!-- Dashboard Manager Group -->
+        <record id="group_dashboard_manager" model="res.groups">
+            <field name="name">Dashboard Manager</field>
+            <field name="category_id" ref="base.module_category_services"/>
+            <field name="implied_ids" eval="[(4, ref('group_dashboard_user'))]"/>
+            <field name="comment">Can create, edit and manage dashboards</field>
+        </record>
+    </data>
+</odoo>
