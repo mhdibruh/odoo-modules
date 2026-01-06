@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dashboard Action -->
+    <record id="action_dashboard_main" model="ir.actions.act_url">
+        <field name="name">Ultimate Dashboard</field>
+        <field name="url">/web#action=ult_dashboard_module.action_dashboard_client</field>
+        <field name="target">self</field>
+    </record>
+
+    <!-- Client Action -->
+    <record id="action_dashboard_client" model="ir.actions.client">
+        <field name="name">Ultimate Dashboard</field>
+        <field name="tag">ult_dashboard_main</field>
+    </record>
+
+    <!-- Dashboard Menu -->
+    <menuitem id="menu_dashboard_main"
+              name="Dashboard"
+              sequence="1"
+              action="action_dashboard_client"
+              web_icon="ult_dashboard_module,static/description/icon.png"/>
+
+    <!-- Dashboard Model Views -->
+    <record id="view_dashboard_tree" model="ir.ui.view">
+        <field name="name">dashboard.tree</field>
+        <field name="model">dashboard.dashboard</field>
+        <field name="arch" type="xml">
+            <tree string="Dashboards">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_dashboard_form" model="ir.ui.view">
+        <field name="name">dashboard.form</field>
+        <field name="model">dashboard.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Dashboard">
+                <header>
+                    <button name="toggle_active" type="object" string="Archive" 
+                            attrs="{'invisible': [('active', '=', False)]}" class="oe_highlight"/>
+                    <button name="toggle_active" type="object" string="Unarchive" 
+                            attrs="{'invisible': [('active', '=', True)]}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="sequence"/>
+                        </group>
+                        <group>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Widgets">
+                            <field name="widget_ids" nolabel="1">
+                                <tree editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="widget_type"/>
+                                    <field name="kpi_layout" attrs="{'invisible': [('widget_type', '!=', 'kpi')]}"/>
+                                    <field name="chart_type" attrs="{'invisible': [('widget_type', '!=', 'chart')]}"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Access Rights">
+                            <group>
+                                <field name="user_ids" widget="many2many_tags"/>
+                                <field name="group_ids" widget="many2many_tags"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_widget_form" model="ir.ui.view">
+        <field name="name">widget.form</field>
+        <field name="model">dashboard.widget</field>
+        <field name="arch" type="xml">
+            <form string="Widget">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="widget_type"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="dashboard_id"/>
+                            <field name="model_id" attrs="{'required': [('widget_type', 'in', ['kpi', 'chart'])]}"/>
+                            <field name="domain" widget="domain" attrs="{'required': [('widget_type', 'in', ['kpi', 'chart'])]}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="KPI Settings" attrs="{'invisible': [('widget_type', '!=', 'kpi')]}">
+                            <group>
+                                <field name="kpi_layout"/>
+                                <field name="kpi_target"/>
+                            </group>
+                        </page>
+                        <page string="Chart Settings" attrs="{'invisible': [('widget_type', '!=', 'chart')]}">
+                            <group>
+                                <field name="chart_type"/>
+                                <field name="chart_data" widget="text"/>
+                            </group>
+                        </page>
+                        <page string="Table Settings" attrs="{'invisible': [('widget_type', '!=', 'table')]}">
+                            <group>
+                                <field name="table_model"/>
+                                <field name="table_domain" widget="domain"/>
+                                <field name="table_fields"/>
+                                <field name="table_group_by"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_dashboard_dashboard" model="ir.actions.act_window">
+        <field name="name">Dashboards</field>
+        <field name="res_model">dashboard.dashboard</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first dashboard!
+            </p>
+        </field>
+    </record>
+
+    <record id="action_dashboard_widget" model="ir.actions.act_window">
+        <field name="name">Widgets</field>
+        <field name="res_model">dashboard.widget</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_dashboard_config"
+              name="Configuration"
+              parent="menu_dashboard_main"
+              sequence="10"/>
+    
+    <menuitem id="menu_dashboard_dashboard"
+              name="Dashboards"
+              parent="menu_dashboard_config"
+              action="action_dashboard_dashboard"
+              sequence="10"/>
+    
+    <menuitem id="menu_dashboard_widget"
+              name="Widgets"
+              parent="menu_dashboard_config"
+              action="action_dashboard_widget"
+              sequence="20"/>
+</odoo>

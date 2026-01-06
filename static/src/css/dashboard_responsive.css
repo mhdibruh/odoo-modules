@@ -1,0 +1,158 @@
+/* Responsive Dashboard Styles */
+
+/* Tablet and below */
+@media (max-width: 1024px) {
+    .ult_dashboard_kpi_grid {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+    }
+
+    .ult_dashboard_charts_grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .ult_dashboard_tables_grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .ult_chart_container {
+        min-height: 300px;
+    }
+
+    .ult_kpi_main_value {
+        font-size: 36px;
+    }
+}
+
+/* Mobile devices */
+@media (max-width: 768px) {
+    .ult_dashboard_container {
+        padding: 15px;
+    }
+
+    .ult_dashboard_header {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+    }
+
+    .ult_dashboard_header h1 {
+        font-size: 24px;
+    }
+
+    .ult_dashboard_kpi_grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .ult_kpi_tile {
+        min-height: 120px;
+        padding: 15px;
+    }
+
+    .ult_kpi_main_value {
+        font-size: 32px;
+    }
+
+    .ult_chart_container {
+        min-height: 250px;
+        padding: 15px;
+    }
+
+    .ult_table_container {
+        padding: 15px;
+    }
+
+    .ult_table {
+        font-size: 12px;
+    }
+
+    .ult_table_head th,
+    .ult_table_body td {
+        padding: 8px 10px;
+    }
+}
+
+/* Small mobile devices */
+@media (max-width: 480px) {
+    .ult_dashboard_container {
+        padding: 10px;
+    }
+
+    .ult_dashboard_header {
+        padding: 12px 15px;
+    }
+
+    .ult_dashboard_header h1 {
+        font-size: 20px;
+    }
+
+    .ult_kpi_tile {
+        padding: 12px;
+    }
+
+    .ult_kpi_main_value {
+        font-size: 28px;
+    }
+
+    .ult_kpi_value {
+        font-size: 16px;
+    }
+
+    .ult_chart_container {
+        min-height: 200px;
+        padding: 12px;
+    }
+
+    .ult_table_container {
+        padding: 12px;
+    }
+
+    .ult_table {
+        font-size: 11px;
+    }
+
+    .ult_table_head th,
+    .ult_table_body td {
+        padding: 6px 8px;
+    }
+}
+
+/* Print styles */
+@media print {
+    .ult_dashboard_filters {
+        display: none;
+    }
+
+    .ult_dashboard_container {
+        padding: 0;
+        background: #ffffff;
+    }
+
+    .ult_kpi_tile,
+    .ult_chart_container,
+    .ult_table_container {
+        box-shadow: none;
+        border: 1px solid #ddd;
+        page-break-inside: avoid;
+    }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .ult_kpi_tile,
+    .ult_chart_container,
+    .ult_table_container {
+        border: 2px solid #000;
+    }
+
+    .ult_kpi_title,
+    .ult_chart_title,
+    .ult_table_title {
+        font-weight: 700;
+    }
+}
+
+/* Dark mode disabled - always use white background */

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default Dashboard -->
+        <record id="dashboard_default" model="dashboard.dashboard">
+            <field name="name">Main Dashboard</field>
+            <field name="sequence">10</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>
