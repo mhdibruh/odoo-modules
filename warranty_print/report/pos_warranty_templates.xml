@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_pos_warranty" name="POS Warranty" t-name="warranty_print.report_pos_warranty">
+        <t t-call="web.html_container">
+            <head>
+                <meta charset="UTF-8"/>
+                <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+            </head>
+            <t t-foreach="docs" t-as="o">
+                <div class="page" style="font-family: 'Helvetica Neue', Arial, sans-serif; color: #333; position:relative;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; padding-bottom:15px; border-bottom:2px solid #2c3e50; position:relative;">
+                        <div style="width:35%;">
+                            <t t-if="logo_uri">
+                                <img t-att-src="logo_uri" style="max-height:80px; max-width:200px; margin-bottom:8px;"/>
+                            </t>
+                            <div style="font-size:11px; color:#555; line-height:1.4;">
+                                <t t-if="o.company_id.name and o.company_id.name.strip()">
+                                    <div style="font-weight:bold; color:#2c3e50; margin-bottom:4px;" t-esc="o.company_id.name"/>
+                                </t>
+                                <t t-if="o.company_id.website and o.company_id.website.strip()">
+                                    <div t-esc="o.company_id.website"/>
+                                </t>
+                                <t t-if="o.company_id.phone and o.company_id.phone.strip()">
+                                    <div t-esc="o.company_id.phone"/>
+                                </t>
+                                <t t-if="o.company_id.email and o.company_id.email.strip()">
+                                    <div t-esc="o.company_id.email"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div style="position:absolute; top:0; right:0; text-align:right; width:60%;">
+                            <h2 style="margin:0 0 12px 0; color:#2c3e50; font-size:24px; font-weight:600;">Certificat de Garantie</h2>
+                            <div style="font-size:12px; color:#555; line-height:1.6;">
+                                <div style="margin-bottom:4px;"><strong style="color:#2c3e50;">Commande :</strong> <t t-esc="o.pos_reference or o.name"/></div>
+                                <div style="margin-bottom:4px;"><strong style="color:#2c3e50;">Date :</strong> <t t-esc="format_datetime(o.date_order)"/></div>
+                                <div>
+                                    <strong style="color:#2c3e50;">Garantie :</strong> 1 an
+                                    <t t-if="warranty_end_by_id.get(o.id)">
+                                        (jusqu'au <t t-esc="format_datetime(warranty_end_by_id.get(o.id))"/>)
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; gap:30px; margin:20px 0;">
+                        <div style="flex:1; padding:15px; background:#f8f9fa; border-radius:4px; border:1px solid #dee2e6;">
+                            <h3 style="margin:0 0 10px 0; color:#2c3e50; font-size:14px; font-weight:600; border-bottom:1px solid #dee2e6; padding-bottom:6px;">Informations Client</h3>
+                            <div style="font-size:12px; color:#555; line-height:1.6;">
+                                <t t-if="o.partner_id and o.partner_id.name and o.partner_id.name.strip()">
+                                    <div style="font-weight:600; color:#2c3e50; margin-bottom:6px;" t-esc="o.partner_id.name"/>
+                                    <t t-if="o.partner_id.street and o.partner_id.street.strip()">
+                                        <div t-esc="o.partner_id.street"/>
+                                    </t>
+                                    <t t-if="o.partner_id.street2 and o.partner_id.street2.strip()">
+                                        <div t-esc="o.partner_id.street2"/>
+                                    </t>
+                                    <div>
+                                        <t t-if="o.partner_id.zip and o.partner_id.zip.strip()">
+                                            <t t-esc="o.partner_id.zip"/> 
+                                        </t>
+                                        <t t-if="o.partner_id.city and o.partner_id.city.strip()">
+                                            <t t-esc="o.partner_id.city"/>
+                                        </t>
+                                    </div>
+                                    <t t-if="o.partner_id.country_id and o.partner_id.country_id.name">
+                                        <div t-esc="o.partner_id.country_id.name"/>
+                                    </t>
+                                    <t t-if="o.partner_id.phone and o.partner_id.phone.strip()">
+                                        <div style="margin-top:4px;"><strong>Téléphone :</strong> <t t-esc="o.partner_id.phone"/></div>
+                                    </t>
+                                    <t t-if="o.partner_id.email and o.partner_id.email.strip()">
+                                        <div><strong>Email :</strong> <t t-esc="o.partner_id.email"/></div>
+                                    </t>
+                                </t>
+                                <t t-else="">
+                                    <div style="color:#999; font-style:italic;">Aucun client sélectionné.</div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div style="flex:1; padding:15px; background:#f8f9fa; border-radius:4px; border:1px solid #dee2e6;">
+                            <h3 style="margin:0 0 10px 0; color:#2c3e50; font-size:14px; font-weight:600; border-bottom:1px solid #dee2e6; padding-bottom:6px;">Informations Caissier</h3>
+                            <div style="font-size:12px; color:#555; line-height:1.6;">
+                                <t t-if="o.user_id and o.user_id.name and o.user_id.name.strip()">
+                                    <div style="font-weight:600; color:#2c3e50;" t-esc="o.user_id.name"/>
+                                </t>
+                                <t t-else="">
+                                    <div style="color:#999; font-style:italic;">Non applicable</div>
+                                </t>
+                                <t t-if="o.session_id and o.session_id.config_id and o.session_id.config_id.name">
+                                    <div style="margin-top:4px;"><strong>Point de vente :</strong> <t t-esc="o.session_id.config_id.name"/></div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin:20px 0 10px 0; color:#2c3e50; font-size:16px; font-weight:600; border-bottom:2px solid #2c3e50; padding-bottom:6px;">Produits Achetés</h3>
+                    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:5px;">
+                        <thead>
+                            <tr style="background:#2c3e50; color:#fff;">
+                                <th style="text-align:left; padding:10px; border:1px solid #1a252f; font-weight:600;">Produit</th>
+                                <th style="text-align:right; padding:10px; border:1px solid #1a252f; font-weight:600;">Qté</th>
+                                <th style="text-align:right; padding:10px; border:1px solid #1a252f; font-weight:600;">Prix Unitaire</th>
+                                <th style="text-align:right; padding:10px; border:1px solid #1a252f; font-weight:600;">Sous-total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="o.lines" t-as="l">
+                                <tr style="background:#fff;">
+                                    <td style="padding:8px; border:1px solid #dee2e6; color:#333;">
+                                        <t t-esc="l.product_id.display_name or l.full_product_name or l.product_id.name"/>
+                                    </td>
+                                    <td style="padding:8px; border:1px solid #dee2e6; text-align:right; color:#555;">
+                                        <t t-esc="l.qty"/>
+                                    </td>
+                                    <td style="padding:8px; border:1px solid #dee2e6; text-align:right; color:#555;">
+                                        <t t-esc="formatLang(l.price_unit, currency_obj=o.currency_id)"/>
+                                    </td>
+                                    <td style="padding:8px; border:1px solid #dee2e6; text-align:right; font-weight:600; color:#2c3e50;">
+                                        <t t-esc="formatLang(l.price_subtotal_incl, currency_obj=o.currency_id)"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                    <div style="width:100%; margin-bottom:15px; page-break-inside:avoid;">
+                        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+                            <tr style="background:#f8f9fa;">
+                                <td colspan="3" style="padding:10px; border:1px solid #dee2e6; text-align:right; font-weight:600; color:#2c3e50; font-size:13px;">Total :</td>
+                                <td style="padding:10px; border:1px solid #dee2e6; text-align:right; font-weight:600; color:#2c3e50; font-size:13px;">
+                                    <t t-esc="formatLang(o.amount_total, currency_obj=o.currency_id)"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <h3 style="margin:25px 0 12px 0; color:#2c3e50; font-size:16px; font-weight:600; border-bottom:2px solid #2c3e50; padding-bottom:6px;">Conditions Générales</h3>
+                    <div style="font-size:11px; color:#333; line-height:1.7; padding:15px; background:#f8f9fa; border-left:4px solid #2c3e50; border-radius:4px; white-space:pre-wrap; font-family: 'Helvetica Neue', Arial, sans-serif;">
+                        <t t-out="warranty_terms"/>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

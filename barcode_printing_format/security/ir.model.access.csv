@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_barcode_label_config_user,barcode.label.config user,model_barcode_label_config,base.group_user,1,0,0,0
+access_barcode_label_config_admin,barcode.label.config admin,model_barcode_label_config,barcode_printing_format.group_label_config_admin,1,1,1,1
+access_barcode_label_print_job_user,barcode.label.print.job user,model_barcode_label_print_job,base.group_user,1,0,1,0

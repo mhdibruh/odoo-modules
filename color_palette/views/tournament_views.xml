@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tree view for groups -->
+    <record id="view_caf_group_tree" model="ir.ui.view">
+        <field name="name">caf.group.tree</field>
+        <field name="model">caf.group</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="tournament_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Wizards: add team and add match -->
+    <record id="view_add_team_wizard_form" model="ir.ui.view">
+        <field name="name">caf.add.team.wizard.form</field>
+        <field name="model">caf.add.team.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Team to Group">
+                <sheet>
+                    <group>
+                        <field name="group_id"/>
+                        <field name="team_name"/>
+                    </group>
+                    <footer>
+                        <button string="Create" type="object" name="action_create_team" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_add_team_wizard" model="ir.actions.act_window">
+        <field name="name">Add Team</field>
+        <field name="res_model">caf.add.team.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_add_team_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_add_match_wizard_form" model="ir.ui.view">
+        <field name="name">caf.add.match.wizard.form</field>
+        <field name="model">caf.add.match.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Match to Group">
+                <sheet>
+                    <group>
+                        <field name="group_id"/>
+                        <field name="date"/>
+                    </group>
+                    <group>
+                        <field name="team_a_id"/>
+                        <field name="score_a"/>
+                        <field name="team_b_id"/>
+                        <field name="score_b"/>
+                    </group>
+                    <footer>
+                        <button string="Create" type="object" name="action_create_match" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_add_match_wizard" model="ir.actions.act_window">
+        <field name="name">Add Match</field>
+        <field name="res_model">caf.add.match.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_add_match_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+   
+       <!-- Kanban view for groups - ODOO 16 COMPATIBLE -->
+    <record id="view_caf_group_kanban" model="ir.ui.view">
+        <field name="name">caf.group.kanban</field>
+        <field name="model">caf.group</field>
+        <field name="arch" type="xml">
+            <kanban class="o_caf_groups_board">
+                <field name="name"/>
+                <field name="tournament_id"/>
+                <field name="membership_ids"/>
+                <field name="teams_list"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_caf_group_card">
+                            <div class="o_caf_group_header">
+                                <strong><field name="name"/></strong>
+                                <div class="o_caf_tournament">
+                                    <small><field name="tournament_id"/></small>
+                                </div>
+                            </div>
+                            
+                            <div class="o_caf_group_body">
+                                <!-- Teams display - ODOO 16 FIXED VERSION -->
+                                <div class="o_caf_teams_container">
+                                    <!-- OPTION 1: Use the computed teams_list field -->
+                                    <div class="o_caf_teams_from_list">
+                                        <t t-if="record.teams_list.value">
+                                            <!-- Split teams_list by newline and show first 4 -->
+                                            <t t-set="teams" t-value="record.teams_list.value.split('\n').slice(0, 4)"/>
+                                            <t t-foreach="teams" t-as="team">
+                                                <div class="o_caf_team_item">
+                                                    <span class="o_caf_team_name" t-esc="team"/>
+                                                </div>
+                                            </t>
+                                            <t t-if="record.teams_list.value.split('\n').length > 4">
+                                                <div class="o_caf_more_teams">
+                                                    + <t t-esc="record.teams_list.value.split('\n').length - 4"/> more
+                                                </div>
+                                            </t>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="o_caf_no_teams">
+                                                <i class="fa fa-users mr-1"></i>No teams yet
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                                
+                                <div class="o_caf_group_actions">
+                                    <button type="object" name="action_open_add_team_wizard" class="btn btn-sm btn-primary">Add Team</button>
+                                    <button type="object" name="action_open_add_match_wizard" class="btn btn-sm btn-secondary">Add Match</button>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Team tree view -->
+    <record id="view_caf_team_tree" model="ir.ui.view">
+        <field name="name">caf.team.tree</field>
+        <field name="model">caf.team</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Group form view -->
+    <record id="view_caf_group_form" model="ir.ui.view">
+        <field name="name">caf.group.form</field>
+        <field name="model">caf.group</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_back_to_groups" string="Back to Groups" type="object" class="btn-secondary"/>
+                    <button name="action_delete_group" string="Delete" type="object" class="btn-danger"/>
+                    <button name="%(action_caf_groups)d" string="Save" type="action" class="btn-primary"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="tournament_id"/>
+                    </group>
+                    <notebook>
+                        <page string="Teams">
+                            <field name="membership_ids">
+                                <tree editable="bottom">
+                                    <field name="team_id"/>
+                                    <field name="played"/>
+                                    <field name="won"/>
+                                    <field name="draw"/>
+                                    <field name="lost"/>
+                                    <field name="goals_for"/>
+                                    <field name="goals_against"/>
+                                    <field name="points"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Matches">
+                            <field name="match_ids">
+                                <tree editable="bottom">
+                                    <field name="date"/>
+                                    <field name="team_a_id"/>
+                                    <field name="score_a"/>
+                                    <field name="team_b_id"/>
+                                    <field name="score_b"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Match form view -->
+    <record id="view_caf_match_form" model="ir.ui.view">
+        <field name="name">caf.match.form</field>
+        <field name="model">caf.match</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="group_id"/>
+                        <field name="date"/>
+                    </group>
+                    <group>
+                        <field name="team_a_id"/>
+                        <field name="score_a"/>
+                        <field name="team_b_id"/>
+                        <field name="score_b"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Groups action -->
+    <record id="action_caf_groups" model="ir.actions.act_window">
+        <field name="name">CAF Groups</field>
+        <field name="res_model">caf.group</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="view_id" ref="view_caf_group_kanban"/>
+    </record>
+
+    <!-- Menu items -->
+    <menuitem id="menu_caf_root" name="CAF Tournament" sequence="30"/>
+    <menuitem id="menu_caf_groups" name="Groups" parent="menu_caf_root" action="action_caf_groups" sequence="10"/>
+
+    <menuitem id="dashboard_root" name="Dashboard" sequence="5"/>
+    <menuitem id="menu_caf_dashboard" name="CAF Analytics" parent="dashboard_root" action="action_caf_dashboard" sequence="10"/>
+</odoo>

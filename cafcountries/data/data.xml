@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Default data -->
+    <record id="category_default" model="my.module.category">
+        <field name="name">Default Category</field>
+        <field name="code">DEF</field>
+    </record>
+    
+    <!-- Server actions -->
+    <record id="action_server_clean" model="ir.actions.server">
+        <field name="name">Clean Old Records</field>
+        <field name="model_id" ref="model_my_module_model"/>
+        <field name="state">code</field>
+        <field name="code">
+model = env['my.module.model']
+old_records = model.search([('date', '&lt;', fields.Date.today())])
+old_records.unlink()
+        </field>
+    </record>
+</odoo>

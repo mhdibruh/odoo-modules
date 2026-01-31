@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dashboard_dashboard_user,dashboard.dashboard.user,model_dashboard_dashboard,group_dashboard_user,1,0,0,0
+access_dashboard_dashboard_manager,dashboard.dashboard.manager,model_dashboard_dashboard,group_dashboard_manager,1,1,1,1
+access_dashboard_widget_user,dashboard.widget.user,model_dashboard_widget,group_dashboard_user,1,0,0,0
+access_dashboard_widget_manager,dashboard.widget.manager,model_dashboard_widget,group_dashboard_manager,1,1,1,1
+access_pos_session_alert_user,pos.session.alert.user,model_pos_session_alert,group_dashboard_user,1,0,0,0
+access_pos_session_alert_manager,pos.session.alert.manager,model_pos_session_alert,group_dashboard_manager,1,1,1,1

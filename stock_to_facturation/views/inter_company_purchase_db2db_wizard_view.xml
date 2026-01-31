@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- DB2DB Purchase Transfer Wizard Form View -->
+    <record id="view_inter_company_purchase_db2db_wizard_form" model="ir.ui.view">
+        <field name="name">inter.company.purchase.db2db.wizard.form</field>
+        <field name="model">inter.company.purchase.db2db.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send to External Database">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <strong>DB to DB Transfer</strong><br/>
+                        This will create an exact copy of the Purchase Order in the target database.
+                        <ul class="mb-0 mt-2">
+                            <li>Same vendor, products, prices, taxes, and quantities</li>
+                            <li>No Sale Order creation</li>
+                            <li>No margin applied</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Source Section -->
+                    <group string="Source" name="source">
+                        <group>
+                            <field name="source_po_id" readonly="1"/>
+                            <field name="source_company_id" readonly="1"/>
+                        </group>
+                    </group>
+                    
+                    <!-- Target Section -->
+                    <group string="Target Database" name="target">
+                        <group>
+                            <field name="target_db_id" 
+                                   options="{'no_create': True, 'no_open': True}"
+                                   required="1"
+                                   placeholder="Select target database connection..."/>
+                            <field name="target_company_id" 
+                                   required="1"
+                                   placeholder="Enter company ID in target database"/>
+                        </group>
+                    </group>
+                    
+                    <!-- Options Section -->
+                    <group string="Options" name="options">
+                        <field name="keep_partner_ref_empty" 
+                               help="If checked, the Partner Reference field in the created PO will be empty"/>
+                    </group>
+                    
+                    <!-- Hidden state field for conditional display -->
+                    <field name="state" invisible="1"/>
+                    
+                    <!-- Result Section (only visible after execution) -->
+                    <group string="Result" name="result" 
+                           attrs="{'invisible': [('state', '=', 'draft')]}">
+                        <field name="result_message" readonly="1" widget="text"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm" 
+                            string="Confirm" 
+                            type="object" 
+                            class="btn-primary"
+                            attrs="{'invisible': [('state', '!=', 'draft')]}"/>
+                    <button string="Cancel" 
+                            class="btn-secondary" 
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

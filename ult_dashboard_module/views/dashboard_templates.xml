@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Template removed: Page title is already set via client action name field -->
+    <!-- If custom title is needed, it can be set in the JavaScript controller -->
+</odoo>

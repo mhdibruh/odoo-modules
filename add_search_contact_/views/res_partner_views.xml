@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View: Hide old city field and replace with city_morocco -->
+    <record id="view_partner_form_extended" model="ir.ui.view">
+        <field name="name">res.partner.form.extended</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <!-- Hide the old city text field but keep it for context compatibility -->
+            <xpath expr="//field[@name='city']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Hide the country field -->
+            <xpath expr="//field[@name='country_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- Add city_morocco field after the hidden city field -->
+            <xpath expr="//field[@name='city']" position="after">
+                <field name="city_morocco" placeholder="Select Moroccan City"/>
+            </xpath>
+            <!-- Add number and ICE fields in the contact information section -->
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="number" placeholder="Contact Number"/>
+                <field name="ice" placeholder="ICE (15 digits)"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Search View: Add filters for phone and city -->
+    <record id="view_res_partner_filter_extended" model="ir.ui.view">
+        <field name="name">res.partner.search.extended</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <!-- Add search fields so they can be searched in the search bar -->
+            <xpath expr="//field[@name='email']" position="after">
+                <field name="phone"/>
+                <field name="mobile"/>
+                <field name="number"/>
+                <field name="city_morocco"/>
+            </xpath>
+            <!-- Add filters for quick filtering at the end of filters -->
+            <xpath expr="//filter[last()]" position="after">
+                <separator/>
+                <filter string="Has Phone" name="filter_phone" domain="['|', ('phone', '!=', False), ('mobile', '!=', False)]"/>
+                <filter string="Group by City" name="group_by_city" context="{'group_by': 'city_morocco'}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

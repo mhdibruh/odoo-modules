@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Warehouse Kanban View -->
+    <record id="view_warehouse_kanban_transfer" model="ir.ui.view">
+        <field name="name">warehouse.transfer.kanban</field>
+        <field name="model">stock.warehouse</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_dashboard warehouse_transfer_kanban_view"
+                    create="0" edit="0"
+                    js_class="warehouse_transfer_kanban">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="transfer_count"/>
+                <field name="receipt_picking_count"/>
+                <field name="id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <t t-if="(record.transfer_count.raw_value or 0) == 0">
+                            <div class="o_kanban_card warehouse_transfer_card oe_kanban_global_click wt_level_ok">
+                            <div class="warehouse_card_header">
+                                <i class="fa fa-warehouse warehouse_icon"></i>
+                                <strong class="warehouse_name"><field name="name"/></strong>
+                            </div>
+                            <div class="warehouse_card_body">
+                                <button type="object"
+                                        name="action_view_transfers"
+                                        class="transfer_count_display"
+                                        style="border: none; background: none; width: 100%; padding: 0; cursor: pointer;">
+                                    <div class="transfer_count_number"><field name="transfer_count"/></div>
+                                    <div class="transfer_count_label">à Traiter</div>
+                                </button>
+                            </div>
+                            <div class="warehouse_card_footer">
+                                <button type="object"
+                                        name="action_view_receipt_pickings"
+                                        class="btn btn-primary wt_btn_kpi">
+                                    <t t-esc="record.receipt_picking_count.raw_value or 0"/> <t t-if="(record.receipt_picking_count.raw_value or 0) > 1">demandes</t><t t-else="">demande</t>
+                                </button>
+                                <button type="object"
+                                        name="action_new_transfer"
+                                        class="btn btn-success wt_btn_new">
+                                    Nouveau
+                                </button>
+                            </div>
+                            </div>
+                        </t>
+                        <t t-elif="(record.transfer_count.raw_value or 0) &lt; 10">
+                            <div class="o_kanban_card warehouse_transfer_card oe_kanban_global_click wt_level_warn">
+                                <div class="warehouse_card_header">
+                                    <i class="fa fa-warehouse warehouse_icon"></i>
+                                    <strong class="warehouse_name"><field name="name"/></strong>
+                                </div>
+                                <div class="warehouse_card_body">
+                                    <button type="object"
+                                            name="action_view_transfers"
+                                            class="transfer_count_display"
+                                            style="border: none; background: none; width: 100%; padding: 0; cursor: pointer;">
+                                        <div class="transfer_count_number"><field name="transfer_count"/></div>
+                                        <div class="transfer_count_label">à Traiter</div>
+                                    </button>
+                                </div>
+                                <div class="warehouse_card_footer">
+                                    <button type="object"
+                                            name="action_view_receipt_pickings"
+                                            class="btn btn-primary wt_btn_kpi">
+                                        <t t-esc="record.receipt_picking_count.raw_value or 0"/> <t t-if="(record.receipt_picking_count.raw_value or 0) > 1">demandes</t><t t-else="">demande</t>
+                                    </button>
+                                    <button type="object"
+                                            name="action_new_transfer"
+                                            class="btn btn-success wt_btn_new">
+                                        Nouveau
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="o_kanban_card warehouse_transfer_card oe_kanban_global_click wt_level_danger">
+                                <div class="warehouse_card_header">
+                                    <i class="fa fa-warehouse warehouse_icon"></i>
+                                    <strong class="warehouse_name"><field name="name"/></strong>
+                                </div>
+                                <div class="warehouse_card_body">
+                                    <button type="object"
+                                            name="action_view_transfers"
+                                            class="transfer_count_display"
+                                            style="border: none; background: none; width: 100%; padding: 0; cursor: pointer;">
+                                        <div class="transfer_count_number"><field name="transfer_count"/></div>
+                                        <div class="transfer_count_label">à Traiter</div>
+                                    </button>
+                                </div>
+                                <div class="warehouse_card_footer">
+                                    <button type="object"
+                                            name="action_view_receipt_pickings"
+                                            class="btn btn-primary wt_btn_kpi">
+                                        <t t-esc="record.receipt_picking_count.raw_value or 0"/> <t t-if="(record.receipt_picking_count.raw_value or 0) > 1">demandes</t><t t-else="">demande</t>
+                                    </button>
+                                    <button type="object"
+                                            name="action_new_transfer"
+                                            class="btn btn-success wt_btn_new">
+                                        Nouveau
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+
+    <!-- Liste des transferts -->
+    <record id="view_inter_warehouse_transfer_tree" model="ir.ui.view">
+        <field name="name">inter.warehouse.transfer.tree</field>
+        <field name="model">inter.warehouse.transfer</field>
+        <field name="arch" type="xml">
+            <tree string="Transferts inter-entrepôts" decoration-info="state == 'confirmed'" 
+                  decoration-warning="state == 'in_transit'" 
+                  decoration-success="state == 'done'"
+                  decoration-muted="state == 'cancel'"
+                  create="1" edit="1">
+                <field name="name" string="Référence"/>
+                <field name="warehouse_id" string="Entrepôt source"/>
+                <field name="route_id" string="Route"/>
+                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement" optional="hide"/>
+                <field name="state" widget="badge" 
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'in_transit'"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancel'"/>
+                <field name="date" string="Date"/>
+                <field name="user_id" string="Responsable"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Formulaire -->
+    <record id="view_inter_warehouse_transfer_form" model="ir.ui.view">
+        <field name="name">inter.warehouse.transfer.form</field>
+        <field name="model">inter.warehouse.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Transfert inter-entrepôts">
+                <header>
+                    <button name="action_confirm" string="Confirmer" type="object" 
+                            class="oe_highlight" 
+                            attrs="{'invisible': [('state', '!=', 'draft')]}"/>
+                    <button name="action_cancel" string="Annuler" type="object" 
+                            attrs="{'invisible': [('state', 'in', ['done', 'cancel'])]}"/>
+                    <button name="action_draft" string="Remettre en brouillon" type="object" 
+                            attrs="{'invisible': [('state', '!=', 'cancel')]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_transit,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_picking"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-truck"
+                                attrs="{'invisible': [('picking_id', '=', False)]}">
+                            <field name="picking_id" string="Bon de livraison" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_receipt_picking"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-download"
+                                attrs="{'invisible': [('receipt_picking_id', '=', False)]}">
+                            <field name="receipt_picking_id" string="Bon de réception" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <!-- Entrepôt source is the warehouse clicked in kanban.
+                                 It must never be changed manually on the transfer form. -->
+                            <field name="warehouse_id"
+                                   required="1"
+                                   readonly="1"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="route_id" required="1" 
+                                   attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="dest_warehouse_id" readonly="1"
+                                   attrs="{'invisible': [('dest_warehouse_id', '=', False)]}"
+                                   options="{'no_create': True, 'no_open': True}"
+                                   string="Entrepôt de réapprovisionnement"/>
+                        </group>
+                        <group>
+                            <field name="date" attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}"/>
+                            <field name="user_id" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                            <field name="picking_state" invisible="1"/>
+                            <field name="receipt_picking_state" invisible="1"/>
+                        </group>
+                    </group>
+                    <!-- Needed for domains/computes: product & route restrictions -->
+                    <field name="allowed_product_ids" invisible="1"/>
+                    <field name="allowed_route_ids" invisible="1"/>
+                    <notebook>
+                        <page string="Produits" name="products">
+                            <field name="transfer_line_ids" nolabel="1" context="{'default_transfer_id': id}"
+                                   attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}">
+                                <tree string="Lignes de transfert" editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="transfer_id" invisible="1"/>
+                                    <field name="product_id"
+                                           options="{'no_create': True}"/>
+                                    <field name="product_qty_available" readonly="1" 
+                                           string="Qté disponible (réapprovisionnement)"/>
+                                    <field name="product_qty_available_dest" readonly="1" 
+                                           string="Qté disponible (source)"/>
+                                    <field name="quantity" required="1" string="Qté à transférer"/>
+                                    <field name="comment" string="Commentaire" placeholder="Ajouter un commentaire pour ce produit..."/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Ajouter des notes internes..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Recherche -->
+    <record id="view_inter_warehouse_transfer_search" model="ir.ui.view">
+        <field name="name">inter.warehouse.transfer.search</field>
+        <field name="model">inter.warehouse.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Transferts inter-entrepôts">
+                <field name="name" string="Référence"/>
+                <field name="warehouse_id" string="Entrepôt source"/>
+                <field name="route_id" string="Route"/>
+                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement"/>
+                <field name="user_id" string="Responsable"/>
+                <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="En attente" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="En transit" name="in_transit" domain="[('state', '=', 'in_transit')]"/>
+                <filter string="Terminé" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="À traiter" name="to_process" 
+                        domain="[('state', 'in', ['draft', 'confirmed', 'in_transit'])]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Entrepôt source" name="group_warehouse" 
+                            context="{'group_by': 'warehouse_id'}"/>
+                    <filter string="Route" name="group_route" 
+                            context="{'group_by': 'route_id'}"/>
+                    <filter string="Entrepôt de réapprovisionnement" name="group_dest_warehouse" 
+                            context="{'group_by': 'dest_warehouse_id'}"/>
+                    <filter string="Statut" name="group_state" 
+                            context="{'group_by': 'state'}"/>
+                    <filter string="Responsable" name="group_user" 
+                            context="{'group_by': 'user_id'}"/>
+                    <filter string="Date" name="group_date" 
+                            context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_warehouse_kanban_transfer" model="ir.actions.act_window">
+        <field name="name">Transferts inter-entrepôts</field>
+        <field name="res_model">stock.warehouse</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="view_id" ref="view_warehouse_kanban_transfer"/>
+        <field name="domain">[]</field>
+        <field name="context">{
+            'create': False,
+            'edit': False
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucun entrepôt trouvé
+            </p>
+            <p>
+                Créez des entrepôts pour gérer les transferts internes.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_inter_warehouse_transfer" model="ir.actions.act_window">
+        <field name="name">Transferts</field>
+        <field name="res_model">inter.warehouse.transfer</field>
+        <field name="view_mode">tree,form,kanban</field>
+        <field name="domain">[]</field>
+        <field name="context">{
+            'default_state': 'draft',
+            'search_default_to_process': 1,
+            'form_view_initial_mode': 'edit'
+        }</field>
+    </record>
+
+    <!-- Action pour les routes -->
+    <record id="action_routes_transfer" model="ir.actions.act_window">
+        <field name="name">Routes</field>
+        <field name="res_model">stock.route</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[]</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune route trouvée
+            </p>
+            <p>
+                Créez des routes pour gérer les transferts entre entrepôts.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Structure -->
+    <menuitem id="menu_inter_warehouse_transfer_root"
+              name="Transferts internes"
+              sequence="60"
+              action="action_warehouse_kanban_transfer"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_warehouse_kanban_transfer"
+              name="Entrepôts"
+              parent="menu_inter_warehouse_transfer_root"
+              action="action_warehouse_kanban_transfer"
+              sequence="10"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_inter_warehouse_transfer"
+              name="Tous les transferts"
+              parent="menu_inter_warehouse_transfer_root"
+              action="action_inter_warehouse_transfer"
+              sequence="20"
+              groups="base.group_user"/>
+
+    <menuitem id="menu_routes_transfer"
+              name="Routes"
+              parent="menu_inter_warehouse_transfer_root"
+              action="action_routes_transfer"
+              sequence="30"
+              groups="base.group_user"/>
+
+</odoo>

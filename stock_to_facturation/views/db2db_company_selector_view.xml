@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Company Selector Wizard Form View -->
+    <record id="view_db2db_company_selector_form" model="ir.ui.view">
+        <field name="name">db2db.company.selector.form</field>
+        <field name="model">db2db.company.selector</field>
+        <field name="arch" type="xml">
+            <form string="Select Company from Target Database">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Select Company</strong><br/>
+                        Enter the company ID from the list below.
+                    </div>
+                    
+                    <group>
+                        <field name="connection_id" invisible="1"/>
+                        <field name="company_id" 
+                               placeholder="Enter company ID..."/>
+                        <field name="company_name" 
+                               readonly="1"
+                               attrs="{'invisible': [('company_id', '=', False)]}"/>
+                    </group>
+                    
+                    <group string="Available Companies" col="1">
+                        <div style="width: 100%; max-height: 400px; overflow-y: auto; overflow-x: auto; padding: 12px; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; box-sizing: border-box;">
+                            <field name="available_companies" 
+                                   widget="text" 
+                                   readonly="1"
+                                   nolabel="1"
+                                   style="width: 100%; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.8; white-space: pre; word-wrap: normal;"/>
+                        </div>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm" 
+                            string="Select" 
+                            type="object" 
+                            class="btn-primary"
+                            attrs="{'invisible': [('company_id', '=', False)]}"/>
+                    <button string="Cancel" 
+                            class="btn-secondary" 
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Company Selector Action -->
+    <record id="action_db2db_company_selector" model="ir.actions.act_window">
+        <field name="name">Select Company</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">db2db.company.selector</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

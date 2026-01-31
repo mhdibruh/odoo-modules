@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ZPL Label Generator Form View -->
+    <record id="view_sh_zpl_label_generator_form" model="ir.ui.view">
+        <field name="name">sh.zpl.label.generator.form</field>
+        <field name="model">sh.zpl.label.generator</field>
+        <field name="arch" type="xml">
+            <form string="ZPL Label Configuration">
+                <header>
+                    <button name="action_print_test_label" string="Generate Test Label" type="object" class="oe_highlight"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name" placeholder="e.g., Warehouse ZPL Printer"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Label Dimensions">
+                            <field name="width_mm"/>
+                            <field name="height_mm"/>
+                            <field name="dpi"/>
+                        </group>
+                        <group string="Printer Configuration">
+                            <field name="printer_ip"/>
+                            <field name="printer_port"/>
+                            <field name="copies_per_label"/>
+                            <field name="batch_size"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Preview ZPL Output">
+                            <field name="zpl_output" widget="text" readonly="1"/>
+                        </page>
+                        <page string="Specifications">
+                            <group>
+                                <group string="Label Layout (5x2.5cm Default)">
+                                    <p>
+                                        <b>Top Section:</b> Product Name (8% from top)<br/>
+                                        <b>Middle Section:</b> EAN Label (19%) + EAN-13 Barcode (27%, 14% height)<br/>
+                                        <b>Bottom Section:</b> SN Label (50%) + Serial Barcode (58%, 22% height)
+                                    </p>
+                                </group>
+                                <group string="Barcode Specifications">
+                                    <p>
+                                        <b>EAN Barcode:</b> EAN-13 (if valid 13 digits), Code128 fallback<br/>
+                                        <b>SN Barcode:</b> Always Code128, auto-optimized for long serials<br/>
+                                        <b>Module Width:</b> Auto-adjusted (^BY2 or ^BY1 to fit)
+                                    </p>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ZPL Label Generator Tree View -->
+    <record id="view_sh_zpl_label_generator_tree" model="ir.ui.view">
+        <field name="name">sh.zpl.label.generator.tree</field>
+        <field name="model">sh.zpl.label.generator</field>
+        <field name="arch" type="xml">
+            <tree string="ZPL Label Configurations">
+                <field name="name"/>
+                <field name="width_mm"/>
+                <field name="height_mm"/>
+                <field name="dpi"/>
+                <field name="printer_ip"/>
+                <field name="copies_per_label"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ZPL Label Generator Action -->
+    <record id="action_sh_zpl_label_generator" model="ir.actions.act_window">
+        <field name="name">ZPL Label Generator</field>
+        <field name="res_model">sh.zpl.label.generator</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a ZPL Label Configuration
+            </p>
+            <p>
+                Configure ZPL label generation for 5x2.5cm labels with product name, EAN-13 barcode, and lot/serial numbers.
+                Optimized for Zebra printers with automatic barcode sizing and UTF-8 support.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_sh_zpl_label_generator"
+              name="ZPL Label Generator"
+              parent="sh_product_label_template_sub"
+              action="action_sh_zpl_label_generator"
+              sequence="100"/>
+</odoo>

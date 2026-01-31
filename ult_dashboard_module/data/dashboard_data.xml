@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Main Dashboard -->
+        <record id="dashboard_main" model="dashboard.dashboard">
+            <field name="name">Main Dashboard</field>
+            <field name="sequence">10</field>
+            <field name="active">True</field>
+        </record>
+        
+        <!-- Sales Dashboard -->
+        <record id="dashboard_sales" model="dashboard.dashboard">
+            <field name="name">Sales Dashboard</field>
+            <field name="sequence">20</field>
+            <field name="active">True</field>
+        </record>
+        
+        <!-- Financial Dashboard -->
+        <record id="dashboard_financial" model="dashboard.dashboard">
+            <field name="name">Financial Dashboard</field>
+            <field name="sequence">30</field>
+            <field name="active">True</field>
+        </record>
+        
+        <!-- Inventory Dashboard -->
+        <record id="dashboard_inventory" model="dashboard.dashboard">
+            <field name="name">Inventory Dashboard</field>
+            <field name="sequence">40</field>
+            <field name="active">True</field>
+        </record>
+        
+        <!-- Customer Analytics Dashboard -->
+        <record id="dashboard_customers" model="dashboard.dashboard">
+            <field name="name">Customer Analytics</field>
+            <field name="sequence">50</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>

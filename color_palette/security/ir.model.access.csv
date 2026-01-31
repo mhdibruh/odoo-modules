@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_color_palette_user,color.palette user,model_color_palette,base.group_user,1,1,1,1
+access_caf_team_user,caf.team user,model_caf_team,base.group_user,1,1,1,1
+access_caf_group_user,caf.group user,model_caf_group,base.group_user,1,1,1,1
+access_caf_group_team_user,caf.group.team user,model_caf_group_team,base.group_user,1,1,1,1
+access_caf_match_user,caf.match user,model_caf_match,base.group_user,1,1,1,1
+access_caf_tournament_user,caf.tournament user,model_caf_tournament,base.group_user,1,1,1,1
+access_caf_add_team_wizard_user,caf.add.team.wizard user,model_caf_add_team_wizard,base.group_user,1,1,1,1
+access_caf_add_match_wizard_user,caf.add.match.wizard user,model_caf_add_match_wizard,base.group_user,1,1,1,1

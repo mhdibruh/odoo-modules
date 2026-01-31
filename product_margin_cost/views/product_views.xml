@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product Template: margin after Politique de facturation -->
+    <record id="product_template_form_view_margin" model="ir.ui.view">
+        <field name="name">product.template.form.margin</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="sale.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_policy']" position="after">
+                <field name="sh_product_margin" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Product Variant: margin after detailed_type (in same section as invoice_policy) -->
+    <record id="product_product_form_view_margin" model="ir.ui.view">
+        <field name="name">product.product.form.margin</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <field name="detailed_type" position="after">
+                <field name="sh_product_margin" readonly="1"/>
+            </field>
+        </field>
+    </record>
+</odoo>

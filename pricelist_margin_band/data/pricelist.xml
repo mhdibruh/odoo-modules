@@ -1,0 +1,22 @@
+<odoo>
+    <record id="pl_client_exceptionnel" model="product.pricelist">
+        <field name="name">Client Exceptionnel</field>
+        <field name="currency_id" ref="base.MAD"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pl_grand_compte" model="product.pricelist">
+        <field name="name">Grand Compte</field>
+        <field name="currency_id" ref="base.MAD"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pl_moyen_compte" model="product.pricelist">
+        <field name="name">Moyen Compte</field>
+        <field name="currency_id" ref="base.MAD"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+    <record id="pl_petit_compte" model="product.pricelist">
+        <field name="name">Petit Compte</field>
+        <field name="currency_id" ref="base.MAD"/>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+</odoo>

@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Return Supplier List View -->
+    <record id="view_return_supplier_tree" model="ir.ui.view">
+        <field name="name">return.supplier.tree</field>
+        <field name="model">return.supplier</field>
+        <field name="arch" type="xml">
+            <tree string="Return to Supplier" decoration-info="state == 'draft'" decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date_return"/>
+                <field name="line_count" string="Lines"/>
+                <field name="state" widget="badge" decoration-info="state in ('draft', 'confirmed')" 
+                       decoration-warning="state in ('sent', 'in_progress')" 
+                       decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Return Supplier Configuration Form View -->
+    <record id="view_return_supplier_config_form" model="ir.ui.view">
+        <field name="name">return.supplier.config.form</field>
+        <field name="model">return.supplier.config</field>
+        <field name="arch" type="xml">
+            <form string="Configuration du routage">
+                <sheet>
+                    <group>
+                        <group string="Configuration du routage">
+                            <field name="route_mode"/>
+                            <field name="central_sav_location_id"
+                                   attrs="{'invisible': [('route_mode', '!=', 'central')], 'required': [('route_mode', '=', 'central')]}"/>
+                            <field name="supplier_picking_type_id"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Appliquer" type="object" name="action_apply" class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Return Supplier Configuration Action -->
+    <record id="action_return_supplier_config" model="ir.actions.act_window">
+        <field name="name">Configuration du routage</field>
+        <field name="res_model">return.supplier.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Return Supplier Form View -->
+    <record id="view_return_supplier_form" model="ir.ui.view">
+        <field name="name">return.supplier.form</field>
+        <field name="model">return.supplier</field>
+        <field name="arch" type="xml">
+            <form string="Return to Supplier">
+                <header>
+                    <button name="action_validate_all_lines" string="Validate All Lines" type="object" 
+                            attrs="{'invisible': [('state', '!=', 'in_progress')]}"
+                            help="Validate all pending lines at once (only after sending to supplier - supplier must receive and examine products first)"/>
+                    <button name="action_create_refunds" string="Créer l'Avoir" type="object" 
+                            attrs="{'invisible': ['|', ('state', '!=', 'in_progress'), ('has_refund_lines', '=', False)]}"
+                            help="Créer les avoirs pour toutes les lignes validées avec type de retour 'Avoir'"/>
+                    <button name="action_create_receipts" string="Créer Bon de Réception" type="object" 
+                            attrs="{'invisible': ['|', ('state', '!=', 'in_progress'), ('has_exchange_lines', '=', False)]}"
+                            help="Créer les bons de réception pour toutes les lignes validées avec type de retour 'Rechange'"/>
+                    <button name="action_create_return_pickings" string="Créer Bon de Retour" type="object" 
+                            attrs="{'invisible': ['|', ('state', '!=', 'in_progress'), ('has_return_lines', '=', False)]}"
+                            help="Créer les bons de retour pour toutes les lignes validées avec type 'Mauvaise utilisation' ou 'Réparation'"/>
+                    <button name="action_confirm" string="Confirmer" type="object" 
+                            class="oe_highlight" attrs="{'invisible': [('state', '!=', 'draft')]}"
+                            help="Confirmer le retour. En mode SAV central, crée les bons de transfert vers le SAV central."/>
+                    <button name="action_refresh_locations" string="Actualiser Emplacements" type="object" 
+                            attrs="{'invisible': ['|', ('state', '!=', 'confirmed'), ('central_transfer_picking_ids', '=', False)]}"
+                            help="Actualiser les emplacements des lignes depuis le stock réel après validation des transferts internes."/>
+                    <button name="action_send" string="Envoyer" type="object" 
+                            class="oe_highlight" attrs="{'invisible': [('state', '!=', 'confirmed')]}"
+                            help="Envoyer au fournisseur et créer le Bon de Transfert (SAV → Fournisseur)"/>
+                    <button name="action_set_in_progress" string="Mark In Progress" type="object" 
+                            attrs="{'invisible': [('state', '!=', 'sent')]}"
+                            help="Product has arrived at supplier and is being diagnosed"/>
+                    <button name="action_done" string="Close" type="object" 
+                            attrs="{'invisible': [('state', 'not in', ['in_progress'])]}"/>
+                    <button name="action_cancel" string="Cancel" type="object" 
+                            attrs="{'invisible': [('state', 'in', ['done', 'cancel'])]}"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" 
+                            attrs="{'invisible': [('state', '!=', 'cancel')]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,sent,in_progress,done" 
+                           attrs="{'readonly': [('state', 'in', ['done', 'cancel'])]}"/>
+                    <field name="has_refund_lines" invisible="1"/>
+                    <field name="has_exchange_lines" invisible="1"/>
+                    <field name="has_return_lines" invisible="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                    <button name="action_view_central_transfers" type="object" 
+                            class="oe_stat_button" icon="fa-exchange"
+                            attrs="{'invisible': [('central_transfer_picking_ids', '=', False)]}">
+                        <field name="central_transfer_picking_ids" widget="statinfo" string="Transfert(s) SAV" options="{'no_open': True, 'no_create': True}"/>
+                    </button>
+                    <button name="action_view_exchange_receipt" type="object" 
+                            class="oe_stat_button" icon="fa-inbox" 
+                            attrs="{'invisible': [('exchange_receipt_id', '=', False)]}">
+                        <field name="exchange_receipt_ids" widget="statinfo" string="Réception(s)" options="{'no_open': True, 'no_create': True}"/>
+                    </button>
+                    <button name="action_view_delivery" type="object" 
+                            class="oe_stat_button" icon="fa-truck" 
+                            attrs="{'invisible': [('picking_id', '=', False)]}">
+                        <field name="picking_id" widget="statinfo" string="Delivery"/>
+                    </button>
+                    <button name="action_view_credit_note" type="object" 
+                            class="oe_stat_button" icon="fa-file-text-o" 
+                            attrs="{'invisible': [('vendor_bill_id', '=', False)]}">
+                        <field name="vendor_bill_id" widget="statinfo" string="Credit Note"/>
+                    </button>
+                    <field name="exchange_receipt_id" invisible="1"/>
+                    <field name="central_transfer_picking_ids" invisible="1"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="partner_id" options="{'no_create': True, 'no_create_edit': True}"
+                                   attrs="{'readonly': [('state', 'in', ['sent', 'in_progress', 'done'])]}"/>
+                            <field name="partner_address_id" 
+                                   domain="[('parent_id', '=', partner_id), ('type', '=', 'contact')]"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   attrs="{'readonly': [('state', 'in', ['sent', 'in_progress', 'done'])]}"/>
+                        </group>
+                        <group>
+                            <field name="date_return" attrs="{'readonly': [('state', 'in', ['sent', 'in_progress', 'done'])]}"/>
+                            <field name="partner_phone"/>
+                            <field name="partner_email"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Return Lines">
+                            <field name="return_line_ids" nolabel="1" 
+                                   context="{'default_return_id': id, 'no_create_edit': True}"
+                                   attrs="{'readonly': [('state', 'in', ['sent', 'done'])]}">
+                                <tree editable="bottom" string="Return Lines"
+                                      decoration-muted="state == 'pending'"
+                                      decoration-success="state == 'validated'"
+                                      decoration-danger="state == 'refused'">
+                                    <field name="lot_id" 
+                                           options="{'no_create': True, 'no_create_edit': True}"
+                                           required="1"/>
+                                    <field name="product_id" 
+                                           options="{'no_create': True, 'no_create_edit': True}"
+                                           readonly="1"/>
+                                    <field name="location_id" readonly="1"/>
+                                    <field name="return_state" invisible="1"/>
+                                    <field name="return_type_readonly" invisible="1"/>
+                                    <field name="attachment_ids" string="Pièces jointes" widget="many2many_binary"/>
+                                    <field name="return_type" 
+                                           attrs="{'readonly': [('return_type_readonly', '=', True)]}"
+                                           options="{'force_save': True}"
+                                           decoration-muted="return_type == 'pending'"
+                                           decoration-info="return_type == 'refund'"
+                                           decoration-success="return_type == 'exchange'"
+                                           decoration-warning="return_type == 'repair'"
+                                           decoration-danger="return_type == 'misuse'"/>
+                                    <field name="state" widget="badge" 
+                                           decoration-info="state == 'pending'" 
+                                           decoration-success="state == 'validated'" 
+                                           decoration-danger="state == 'refused'"/>
+                                    <field name="processed" invisible="1"/>
+                                    <button name="action_validate" string="Validate" type="object" 
+                                            icon="fa-check" 
+                                            attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"
+                                            class="oe_link"/>
+                                    <button name="action_refuse" string="Refuse" type="object" 
+                                            icon="fa-times" 
+                                            attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"
+                                            class="oe_link text-danger"/>
+                                </tree>
+                                <form string="Return Line">
+                                    <header>
+                                        <button name="action_validate" string="Validate" type="object" 
+                                                class="oe_highlight" 
+                                                attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"/>
+                                        <button name="action_refuse" string="Refuse" type="object" 
+                                                attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"/>
+                                        <button name="action_reset_to_pending" string="Reset to Pending" type="object" 
+                                                attrs="{'invisible': [('state', '==', 'pending')]}"/>
+                                    </header>
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="lot_id" 
+                                                       options="{'no_create': True, 'no_create_edit': True}"
+                                                       required="1"
+                                                       attrs="{'readonly': [('state', '!=', 'pending')]}"/>
+                                                <field name="product_id" 
+                                                       options="{'no_create': True, 'no_create_edit': True}"
+                                                       readonly="1"/>
+                                                <field name="location_id" readonly="1"/>
+                                                <field name="return_state" invisible="1"/>
+                                                <field name="return_type_readonly" invisible="1"/>
+                                                <field name="return_type" 
+                                                       attrs="{'readonly': [('return_type_readonly', '=', True)]}"
+                                                       widget="radio"
+                                                       options="{'horizontal': true, 'force_save': True}"/>
+                                                <field name="state" widget="radio" options="{'horizontal': true}"/>
+                                            </group>
+                                            <group>
+                                                <field name="processed" readonly="1"/>
+                                                <field name="purchase_order_id" invisible="1"/>
+                                                <field name="purchase_order_line_id" invisible="1"/>
+                                                <field name="vendor_bill_id" readonly="1" attrs="{'invisible': [('return_type', '!=', 'refund')]}"/>
+                                                <field name="exchange_receipt_id" readonly="1" attrs="{'invisible': [('return_type', '!=', 'exchange')]}"/>
+                                                <field name="stock_move_id" readonly="1" attrs="{'invisible': [('return_type', '!=', 'misuse')]}"/>
+                                            </group>
+                                        </group>
+                                        <group string="Pièces Jointes (Photos, Rapports SAV, Preuves)">
+                                            <field name="attachment_ids" widget="many2many_binary" nolabel="1"/>
+                                        </group>
+                                        <group string="Commentaires">
+                                            <field name="comment" placeholder="Commentaires internes..." nolabel="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Notes">
+                            <field name="note" placeholder="Internal notes..."
+                                   attrs="{'readonly': [('state', 'in', ['sent', 'in_progress', 'done'])]}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Return Supplier Search View -->
+    <record id="view_return_supplier_search" model="ir.ui.view">
+        <field name="name">return.supplier.search</field>
+        <field name="model">return.supplier</field>
+        <field name="arch" type="xml">
+            <search string="Return to Supplier">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date_return"/>
+                <field name="state"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Sent" name="sent" domain="[('state', '=', 'sent')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Closed" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="Today" name="today" domain="[('date_return', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="this_week" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="this_month" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Supplier" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Return Date" name="group_date" context="{'group_by': 'date_return'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Return Supplier Action -->
+    <record id="action_return_supplier" model="ir.actions.act_window">
+        <field name="name">Return to Supplier</field>
+        <field name="res_model">return.supplier</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_return_supplier_tree"/>
+        <field name="search_view_id" ref="view_return_supplier_search"/>
+        <field name="context">{'default_date_return': context_today(), 'default_state': 'draft'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new return to supplier
+            </p>
+            <p>
+                Click <strong>Create</strong> to start a new return to supplier order.
+                You can add products by lot/serial number with full traceability.
+            </p>
+        </field>
+    </record>
+
+</odoo>

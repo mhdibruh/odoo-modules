@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dashboard View - FIXED VERSION -->
+    <record id="view_caf_dashboard" model="ir.ui.view">
+        <field name="name">caf.dashboard</field>
+        <field name="model">caf.dashboard</field>  <!-- FIXED: changed </model> to </field> -->
+        <field name="arch" type="xml">
+            <form string="CAF Tournament Dashboard" create="false" edit="false">
+                <header>
+                    <button name="action_refresh_dashboard" string="Refresh" type="object" class="btn-secondary"/>
+                    <button name="action_quick_add_tournament" string="Quick Add Tournament" type="object" class="btn-primary"/>
+                    <button name="action_quick_add_group" string="Quick Add Group" type="object" class="btn-secondary"/>
+                </header>
+                
+                <sheet>
+                    <!-- Simple welcome message -->
+                    <div class="o_dashboard_welcome">
+                        <div class="text-center py-5">
+                            <i class="fa fa-trophy fa-4x text-warning mb-3"></i>
+                            <h3>Welcome to CAF Tournament Dashboard</h3>
+                            <p class="text-muted">Analytics and quick actions coming soon!</p>
+                            <div class="mt-4">
+                                <button type="action" name="action_caf_groups" class="btn btn-primary mr-2">
+                                    View Groups
+                                </button>
+                                <button type="action" name="action_add_team_wizard" class="btn btn-success">
+                                    Add Team
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    
+    <!-- Dashboard Action -->
+    <record id="action_caf_dashboard" model="ir.actions.act_window">
+        <field name="name">CAF Dashboard</field>
+        <field name="res_model">caf.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_caf_dashboard"/>
+        <field name="target">current</field>
+    </record>
+</odoo>

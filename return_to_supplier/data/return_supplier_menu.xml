@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Root application menu (App icon in top bar) - opens return orders list directly -->
+    <menuitem id="menu_return_supplier_root"
+              name="Return to Supplier"
+              sequence="100"
+              action="return_to_supplier.action_return_supplier"
+              groups="base.group_user"/>
+
+    <!-- Configuration submenu under root - admin only -->
+    <menuitem id="menu_return_supplier_config"
+              name="Configuration Routage"
+              action="return_to_supplier.action_return_supplier_config"
+              parent="menu_return_supplier_root"
+              sequence="99"
+              groups="base.group_system"/>
+
+    <!-- Entry under Inventory main menu pointing to the same action -->
+    <menuitem id="menu_return_supplier_inventory"
+              name="Return to Supplier"
+              parent="stock.menu_stock_root"
+              sequence="100"
+              action="return_to_supplier.action_return_supplier"
+              groups="base.group_user"/>
+</odoo>

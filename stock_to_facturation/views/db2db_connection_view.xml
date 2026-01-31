@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- DB2DB Connection Form View -->
+    <record id="view_db2db_connection_form" model="ir.ui.view">
+        <field name="name">db2db.connection.form</field>
+        <field name="model">db2db.connection</field>
+        <field name="arch" type="xml">
+            <form string="DB Connection">
+                <header>
+                    <button name="action_test_connection" 
+                            string="Test Connection" 
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-plug"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-archive">
+                            <field name="active" widget="boolean_button" options="{'terminology': 'archive'}"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Connection Name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Connection Settings">
+                            <field name="url" placeholder="http://127.0.0.1:8069"/>
+                            <field name="db_name" placeholder="target_database"/>
+                            <field name="timeout"/>
+                            <field name="verify_ssl"/>
+                        </group>
+                        <group string="Authentication">
+                            <field name="user_login" placeholder="service_user"/>
+                            <field name="api_token" password="True"/>
+                        </group>
+                    </group>
+                    <group string="Default Settings">
+                        <group>
+                            <field name="default_target_company_id" 
+                                   placeholder="Company ID (use button to select)..."/>
+                            <field name="default_target_company_name" 
+                                   readonly="1"
+                                   attrs="{'invisible': [('default_target_company_id', '=', False)]}"
+                                   help="Name of the selected company (fetched from target database)"/>
+                        </group>
+                        <group>
+                            <div class="text-center">
+                                <button name="action_select_company" 
+                                        string="Select Company" 
+                                        type="object"
+                                        class="btn-secondary"
+                                        style="font-size: 11px; padding: 4px 8px;"
+                                        icon="fa-building"
+                                        help="Browse and select a company from the target database"/>
+                            </div>
+                        </group>
+                    </group>
+                    <group string="Connection Status" attrs="{'invisible': [('last_test_date', '=', False)]}">
+                        <field name="last_test_date"/>
+                        <field name="last_test_result"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- DB2DB Connection Tree View -->
+    <record id="view_db2db_connection_tree" model="ir.ui.view">
+        <field name="name">db2db.connection.tree</field>
+        <field name="model">db2db.connection</field>
+        <field name="arch" type="xml">
+            <tree string="DB Connections">
+                <field name="name"/>
+                <field name="url"/>
+                <field name="db_name"/>
+                <field name="user_login"/>
+                <field name="default_target_company_id"/>
+                <field name="last_test_date"/>
+                <field name="last_test_result" 
+                       decoration-success="last_test_result == 'success'" 
+                       decoration-danger="last_test_result == 'failed'"
+                       widget="badge"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- DB2DB Connection Search View -->
+    <record id="view_db2db_connection_search" model="ir.ui.view">
+        <field name="name">db2db.connection.search</field>
+        <field name="model">db2db.connection</field>
+        <field name="arch" type="xml">
+            <search string="Search DB Connections">
+                <field name="name"/>
+                <field name="url"/>
+                <field name="db_name"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter string="Connection OK" name="test_ok" domain="[('last_test_result', '=', 'success')]"/>
+                <filter string="Connection Failed" name="test_failed" domain="[('last_test_result', '=', 'failed')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Test Result" name="group_test" context="{'group_by': 'last_test_result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- DB2DB Connection Action -->
+    <record id="action_db2db_connection" model="ir.actions.act_window">
+        <field name="name">DB Connections</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">db2db.connection</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_db2db_connection_search"/>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configure your first DB connection
+            </p>
+            <p>
+                DB connections allow you to send Purchase Orders to external Odoo databases.
+                Configure the target URL, database name, and authentication credentials.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item under Settings > Technical -->
+    <menuitem id="menu_db2db_connection"
+              name="DB Connections"
+              parent="base.menu_custom"
+              action="action_db2db_connection"
+              sequence="100"
+              groups="base.group_system"/>
+
+</odoo>

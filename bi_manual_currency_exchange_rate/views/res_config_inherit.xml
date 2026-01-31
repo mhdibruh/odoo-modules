@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+	<data>
+		<record id="res_config_settings_view_form_inherit" model="ir.ui.view">
+			<field name="name">res.config.settings.view.form.inherit.account</field>
+			<field name="model">res.config.settings</field>
+			<field name="priority" eval="40"/>
+			<field name="inherit_id" ref="base.res_config_settings_view_form"/>
+			<field name="arch" type="xml">
+				<xpath expr="//div[@name='default_taxes_setting_container']" position="after">
+					<h2>
+						Manual Currency Exchange rate setting
+					</h2>
+					<div class="row mt16 o_settings_container" name="manual_currency_rate">
+                        <div class="col-12 col-lg-6 o_setting_box"
+                            id="normal_currency">
+                            <div class="o_setting_left_pane">
+                                <field name="normal_rate"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="normal_rate"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box"
+                            id="inverted_currency">
+                            <div class="o_setting_left_pane">
+                                <field name="inverted_rate"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="inverted_rate"/>
+                            </div>
+                        </div>
+                    </div>
+				</xpath>
+			</field>
+		</record>
+	</data>
+</odoo>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_users_view_form_inherit_bypass_pos_cost_check" model="ir.ui.view">
+        <field name="name">res.users.view.form.inherit.bypass.pos.cost.check</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='access_rights']" position="inside">
+                <group string="POS Rights">
+                    <field name="bypass_pos_cost_check"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pricelist_item_form_inherit_margin_band" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form.margin.band</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Add compute_price option is automatic via selection_add.
+                 Inject our fields under the 'Price Computation' section. -->
+            <xpath expr="//group[@name='pricelist_rule_base']" position="inside">
+                <group string="Margin% band" attrs="{'invisible': [('compute_price', '!=', 'margin_band')]}">
+                    <field name="margin_min_pct"/>
+                    <field name="margin_max_pct"/>
+                    <field name="margin_price_base" invisible="1"/>
+                    <field name="margin_formula"/>
+                    <field name="margin_value"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_pricelist_item_tree_inherit_margin_band" model="ir.ui.view">
+        <field name="name">product.pricelist.item.tree.margin.band</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="inside">
+                <field name="margin_min_pct" optional="hide"/>
+                <field name="margin_max_pct" optional="hide"/>
+                <field name="margin_formula" optional="hide"/>
+                <field name="margin_value" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

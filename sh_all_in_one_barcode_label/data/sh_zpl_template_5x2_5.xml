@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- ZPL Template 5x2.5cm - Product Name + EAN13 + Lot/Serial -->
+        <record id="template_zpl_5x2_5cm" model="sh.dynamic.template">
+            <field name="name">ZPL 5x2.5cm - Name/EAN/Serial</field>
+            <field name="sh_print_barcode_or_qr">barcode</field>
+            <field name="sh_barcode_type">EAN13</field>
+            <field name="sh_page_height">25</field>
+            <field name="sh_page_width">50</field>
+            <field name="sh_page_orientation">Landscape</field>
+            <field name="sh_barcode_height">28px</field>
+            <field name="sh_barcode_width">230px</field>
+            <field name="sh_label_display">True</field>
+            <field name="is_zpl_template">True</field>
+        </record>
+        
+        <!-- Line 1: Product Name (Top) -->
+        <record id="template_zpl_5x2_5cm_line_1" model="sh.dynamic.template.line">
+            <field name="template_id" ref="template_zpl_5x2_5cm" />
+            <field name="sequence">1</field>
+            <field name="type">field</field>
+            <field name="sh_field_type">product_type</field>
+            <field name="sh_field_id" ref="product.field_product_product__display_name" />
+            <field name="sh_margin">2px 5px</field>
+            <field name="sh_font_size">18px</field>
+            <field name="sh_position">left</field>
+            <field name="sh_font_bold">False</field>
+        </record>
+        
+        <!-- Line 2: EAN Label Text -->
+        <record id="template_zpl_5x2_5cm_line_2" model="sh.dynamic.template.line">
+            <field name="template_id" ref="template_zpl_5x2_5cm" />
+            <field name="sequence">2</field>
+            <field name="type">text</field>
+            <field name="sh_field_type">product_type</field>
+            <field name="name">EAN:</field>
+            <field name="sh_margin">2px 5px</field>
+            <field name="sh_font_size">14px</field>
+            <field name="sh_position">left</field>
+            <field name="sh_font_bold">False</field>
+        </record>
+        
+        <!-- Line 3: EAN Barcode (Main barcode field) -->
+        <record id="template_zpl_5x2_5cm_line_3" model="sh.dynamic.template.line">
+            <field name="template_id" ref="template_zpl_5x2_5cm" />
+            <field name="sequence">3</field>
+            <field name="type">field</field>
+            <field name="sh_field_type">product_type</field>
+            <field name="sh_field_id" ref="product.field_product_product__barcode" />
+            <field name="sh_margin">2px 5px</field>
+            <field name="sh_font_size">14px</field>
+            <field name="sh_position">center</field>
+        </record>
+        
+        <!-- Line 4: SN Label Text -->
+        <record id="template_zpl_5x2_5cm_line_4" model="sh.dynamic.template.line">
+            <field name="template_id" ref="template_zpl_5x2_5cm" />
+            <field name="sequence">4</field>
+            <field name="type">text</field>
+            <field name="sh_field_type">product_type</field>
+            <field name="name">SN:</field>
+            <field name="sh_margin">2px 5px</field>
+            <field name="sh_font_size">14px</field>
+            <field name="sh_position">left</field>
+            <field name="sh_font_bold">False</field>
+        </record>
+        
+        <!-- Set the barcode field for template -->
+        <record id="template_zpl_5x2_5cm" model="sh.dynamic.template">
+            <field name="sh_barcode_field_id" ref="product.field_product_product__barcode" />
+        </record>
+    </data>
+</odoo>

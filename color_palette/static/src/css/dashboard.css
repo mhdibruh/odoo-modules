@@ -1,0 +1,204 @@
+/* ===== CAF DASHBOARD STYLES ===== */
+
+/* Dashboard filters */
+.o_dashboard_filters {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    border: 1px solid #e9ecef;
+}
+
+.o_dashboard_filters .row {
+    margin-right: -10px;
+    margin-left: -10px;
+}
+
+.o_dashboard_filters .col-lg-3,
+.o_dashboard_filters .col-md-6 {
+    padding-right: 10px;
+    padding-left: 10px;
+}
+
+.o_dashboard_filters label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 8px;
+    display: block;
+    font-size: 14px;
+}
+
+/* Stat cards */
+.o_stat_card {
+    border: none;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    height: 100%;
+}
+
+.o_stat_card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+}
+
+.o_stat_card .card-body {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+}
+
+.o_stat_icon {
+    margin-right: 15px;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(255, 193, 7, 0.1);
+}
+
+.o_stat_icon.text-info { background: rgba(23, 162, 184, 0.1); }
+.o_stat_icon.text-success { background: rgba(40, 167, 69, 0.1); }
+.o_stat_icon.text-primary { background: rgba(0, 123, 255, 0.1); }
+
+.o_stat_content {
+    flex: 1;
+}
+
+.o_stat_value {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+    color: #212529;
+}
+
+.o_stat_label {
+    font-size: 14px;
+    color: #6c757d;
+    display: block;
+}
+
+/* Dashboard charts */
+.o_dashboard_chart {
+    position: relative;
+    min-height: 300px;
+}
+
+/* Top teams list */
+.o_top_teams_list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.o_team_rank_item {
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 1px solid #f8f9fa;
+    transition: background-color 0.2s;
+}
+
+.o_team_rank_item:hover {
+    background-color: #f8f9fa;
+    border-radius: 6px;
+}
+
+.o_team_rank {
+    width: 30px;
+    height: 30px;
+    background: #3498db;
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-right: 12px;
+}
+
+.o_team_rank.rank-1 { background: #f39c12; }
+.o_team_rank.rank-2 { background: #95a5a6; }
+.o_team_rank.rank-3 { background: #e74c3c; }
+
+.o_team_info {
+    flex: 1;
+}
+
+.o_team_name {
+    font-weight: 600;
+    color: #2c3e50;
+    display: block;
+    margin-bottom: 2px;
+}
+
+.o_team_stats {
+    font-size: 12px;
+    color: #7f8c8d;
+}
+
+/* Recent activity */
+.o_recent_activity {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.o_activity_item {
+    padding: 12px;
+    border-left: 3px solid #3498db;
+    margin-bottom: 12px;
+    background: #f8f9fa;
+    border-radius: 0 6px 6px 0;
+}
+
+.o_activity_item.match { border-left-color: #2ecc71; }
+.o_activity_item.team { border-left-color: #f39c12; }
+.o_activity_item.tournament { border-left-color: #9b59b6; }
+
+.o_activity_time {
+    font-size: 12px;
+    color: #7f8c8d;
+    float: right;
+}
+
+.o_activity_description {
+    color: #2c3e50;
+    margin: 4px 0;
+}
+
+/* Card headers */
+.card-header {
+    background: white;
+    border-bottom: 2px solid #e9ecef;
+    padding: 16px 20px;
+}
+
+.card-header h5 {
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .o_stat_card .card-body {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .o_stat_icon {
+        margin-right: 0;
+        margin-bottom: 15px;
+    }
+    
+    .o_dashboard_filters .row {
+        margin-right: -5px;
+        margin-left: -5px;
+    }
+    
+    .o_dashboard_filters .col-lg-3,
+    .o_dashboard_filters .col-md-6 {
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+}

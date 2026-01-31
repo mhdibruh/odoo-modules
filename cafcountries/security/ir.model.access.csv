@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_my_model,my.model.access,model_my_module_model,base.group_user,1,1,1,0
+access_my_model_manager,my.model.manager.access,model_my_module_model,base.group_system,1,1,1,1
+access_my_module_line,my.module.line.access,model_my_module_line,base.group_user,1,1,1,0
+access_caf_participating_country,caf.participating.country.access,model_caf_participating_country,base.group_user,1,1,1,1

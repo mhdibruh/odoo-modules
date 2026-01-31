@@ -1,0 +1,291 @@
+/* ===== COLOR PALETTE MODULE - COMPLETE STYLES ===== */
+
+/* ===== CAF GROUPS KANBAN STYLES ===== */
+.o_caf_groups_board .o_caf_group_card {
+    position: relative;
+    padding: 16px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    background: white;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+}
+
+.o_caf_groups_board .o_caf_group_card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+    border-color: #adb5bd;
+}
+
+/* Header styles */
+.o_caf_group_header {
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.o_caf_group_header strong {
+    font-size: 16px;
+    display: block;
+    color: #212529;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.o_caf_tournament small {
+    color: #6c757d;
+    font-size: 12px;
+    display: block;
+}
+
+/* Teams container */
+.o_caf_teams_container {
+    margin: 12px 0;
+    min-height: 60px;
+}
+
+/* Teams from list display */
+.o_caf_teams_from_list {
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+/* Individual team items */
+.o_caf_team_item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f8f9fa;
+    font-size: 13px;
+    transition: background-color 0.2s;
+}
+
+.o_caf_team_item:hover {
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.o_caf_team_item:last-child {
+    border-bottom: none;
+}
+
+/* Team name styling */
+.o_caf_team_name {
+    flex: 1;
+    color: #495057;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-right: 12px;
+    font-weight: 500;
+}
+
+/* Simple text display for teams */
+.o_caf_teams_simple {
+    padding: 8px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.o_caf_teams_text {
+    color: #495057;
+    line-height: 1.5;
+}
+
+.o_caf_teams_text br {
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* No teams message */
+.o_caf_no_teams {
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+    padding: 20px 0;
+    font-size: 13px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px dashed #dee2e6;
+}
+
+.o_caf_no_teams i {
+    color: #adb5bd;
+    margin-right: 6px;
+}
+
+/* More teams indicator */
+.o_caf_more_teams {
+    text-align: center;
+    color: #6c757d;
+    font-size: 11px;
+    padding: 6px 0;
+    margin-top: 8px;
+    border-top: 1px dashed #dee2e6;
+    font-style: italic;
+}
+
+/* Group actions (buttons) */
+.o_caf_group_actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #e9ecef;
+}
+
+.o_caf_group_actions .btn {
+    flex: 1;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    transition: all 0.2s;
+    font-weight: 500;
+}
+
+.o_caf_group_actions .btn-primary {
+    background-color: #3498db;
+    border-color: #3498db;
+}
+
+.o_caf_group_actions .btn-primary:hover {
+    background-color: #2980b9;
+    border-color: #2980b9;
+    transform: translateY(-1px);
+}
+
+.o_caf_group_actions .btn-secondary {
+    background-color: #95a5a6;
+    border-color: #95a5a6;
+}
+
+.o_caf_group_actions .btn-secondary:hover {
+    background-color: #7f8c8d;
+    border-color: #7f8c8d;
+    transform: translateY(-1px);
+}
+
+/* ===== COLOR PALETTE STYLES ===== */
+.o_color_palette_kanban .o_color_card {
+    position: relative;
+    padding: 12px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: white;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.o_color_palette_kanban .o_color_card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.o_color_swatch {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.o_color_label {
+    font-weight: 600;
+    color: #2c3e50;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.o_color_hex {
+    color: #7f8c8d;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+}
+
+/* ===== FORM STYLES ===== */
+.o_form_view .oe_button_box {
+    margin-bottom: 20px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e9ecef;
+}
+
+.o_form_view .oe_button_box .btn {
+    margin-right: 8px;
+    margin-bottom: 8px;
+}
+
+/* Notebook/tab styling */
+.o_notebook .tab-pane {
+    padding: 16px;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+}
+
+/* ===== SCROLLBAR STYLING ===== */
+.o_caf_teams_from_list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.o_caf_teams_from_list::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.o_caf_teams_from_list::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+}
+
+.o_caf_teams_from_list::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* ===== RESPONSIVE STYLES ===== */
+@media (max-width: 768px) {
+    .o_caf_group_actions {
+        flex-direction: column;
+    }
+    
+    .o_caf_group_actions .btn {
+        width: 100%;
+    }
+    
+    .o_caf_team_item {
+        font-size: 12px;
+    }
+    
+    .o_caf_group_header strong {
+        font-size: 14px;
+    }
+}
+
+/* ===== UTILITY CLASSES ===== */
+.mr-1 { margin-right: 4px; }
+.mr-2 { margin-right: 8px; }
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+.mt-1 { margin-top: 4px; }
+.mt-2 { margin-top: 8px; }
+
+/* Loading animation */
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+
+.o_loading {
+    animation: pulse 1.5s infinite;
+}

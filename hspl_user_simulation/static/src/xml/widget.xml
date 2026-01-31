@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <t t-name="hspl_user_simulation.UserSimulation" owl="1">
+        <div>
+            <a
+                t-att-title="title"
+                t-on-click.prevent.stop="onClick"
+                href="#"
+                aria-label="Simulate User"
+                tabindex="-1"
+                data-action="manage_filters"
+            >
+                <span class="fa fa-users" />
+            </a>
+        </div>
+    </t>
+</templates>

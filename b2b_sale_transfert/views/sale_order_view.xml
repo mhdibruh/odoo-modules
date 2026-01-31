@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Sale Order Form View to Add Button -->
+    <record id="view_sale_order_form_inter_company" model="ir.ui.view">
+        <field name="name">sale.order.form.inter.company</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Add button in header (will appear with other action buttons) -->
+            <xpath expr="//header" position="inside">
+                <button name="action_open_inter_company_wizard_from_sale" 
+                        string="Send to Company" 
+                        type="object"
+                        class="oe_highlight"
+                        attrs="{'invisible': [('state', 'not in', ['sale', 'done'])]}"
+                        groups="sales_team.group_sale_manager"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

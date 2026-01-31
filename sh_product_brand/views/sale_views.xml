@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+	<record id="sh_sale_brand_form_view" model="ir.ui.view">
+        <field name="name">sale.order.form.view</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="sh_brand_id" string="Brand" readonly="1" />
+            </xpath>
+            <xpath expr="//notebook/page[@name='order_lines']/field[@name='order_line']/tree/field[@name='product_id']" position="after">
+                <field name="sh_brand_id" optional="show" />
+            </xpath>
+        </field>
+    </record>
+    
+    
+    <record id="sh_sale_brand_search_view" model="ir.ui.view">
+        <field name="name">sale.order.search.view</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="sh_brand_id" string="Brand" />
+            </xpath>
+            <xpath expr="//search" position="inside">
+                <group expand="0" string="Group By">
+                    <filter name="group_by_brand_id" string="Brand" context="{'group_by':'sh_brand_id'}" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

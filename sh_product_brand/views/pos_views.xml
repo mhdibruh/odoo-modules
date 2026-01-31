@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sh_pos_order_tree_view" model="ir.ui.view">
+        <field name="name">pos.order.tree.view</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_tree" />
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="inside">
+                <field name="sh_product_names" string="Products" optional="show" />
+                <field name="sh_brand_id" string="Brand" optional="show" />
+            </xpath>
+        </field>
+    </record>
+    
+    <record id="sh_pos_order_search_view" model="ir.ui.view">
+        <field name="name">pos.order.search.view</field>
+        <field name="model">pos.order</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_order_search" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="sh_brand_id" string="Brand" />
+            </xpath>
+            <xpath expr="//search" position="inside">
+                <group expand="0" string="Group By">
+                    <filter name="group_by_brand_id" string="Brand" context="{'group_by':'sh_brand_id'}" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

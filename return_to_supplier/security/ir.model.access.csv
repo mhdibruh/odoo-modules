@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_return_supplier_user,return.supplier.user,model_return_supplier,base.group_user,1,1,1,1
+access_return_supplier_manager,return.supplier.manager,model_return_supplier,base.group_system,1,1,1,1
+access_return_supplier_line_user,return.supplier.line.user,model_return_supplier_line,base.group_user,1,1,1,1
+access_return_supplier_line_manager,return.supplier.line.manager,model_return_supplier_line,base.group_system,1,1,1,1
+access_return_supplier_config,return.supplier.config,model_return_supplier_config,base.group_system,1,1,1,1

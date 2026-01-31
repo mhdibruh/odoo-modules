@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inter-Company Purchase Wizard Form View -->
+    <record id="view_inter_company_purchase_wizard_form" model="ir.ui.view">
+        <field name="name">inter.company.purchase.wizard.form</field>
+        <field name="model">inter.company.purchase.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send to Company">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="source_po_id" readonly="1" attrs="{'invisible': [('source_po_id', '=', False)]}"/>
+                            <field name="source_so_id" readonly="1" attrs="{'invisible': [('source_so_id', '=', False)]}"/>
+                            <field name="source_company_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Target Companies" name="companies">
+                            <group>
+                                <field name="target_company_ids" widget="many2many_tags" 
+                                       options="{'no_create': True}" 
+                                       required="1"
+                                       placeholder="Select target companies..."/>
+                            </group>
+                        </page>
+                        <page string="Configuration" name="config">
+                            <group>
+                                <group string="Pricing">
+                                    <field name="margin_percentage" 
+                                           widget="float" 
+                                           required="1"
+                                           help="Enter margin percentage (e.g., 50 for 50% margin)"/>
+                                </group>
+                                <group string="Status">
+                                    <field name="po_state" required="1"/>
+                                </group>
+                            </group>
+                            <group>
+                                <field name="create_sale_order" 
+                                       attrs="{'readonly': [('source_so_id', '!=', False)], 'invisible': [('source_so_id', '!=', False)]}"
+                                       help="Créer automatiquement un bon de vente dans la société source (en tant que fournisseur). Désactivé quand on vient d'un bon de vente."/>
+                                <field name="keep_partner_ref_empty" 
+                                       help="Si coché, le champ Référence fournisseur du bon de commande créé restera vide jusqu'à modification manuelle"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" 
+                            class="btn-primary" 
+                            attrs="{'invisible': [('target_company_ids', '=', [])]}"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

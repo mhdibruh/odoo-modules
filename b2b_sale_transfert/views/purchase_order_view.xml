@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Purchase Order Form View to Add Button -->
+    <record id="view_purchase_order_form_inter_company" model="ir.ui.view">
+        <field name="name">purchase.order.form.inter.company</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Ensure fields are loaded first -->
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="is_inter_company_po" invisible="1"/>
+            </xpath>
+            
+            <!-- Add button in header (will appear with other action buttons) -->
+            <!-- Button appears for any confirmed purchase orders (purchase/done state) -->
+            <xpath expr="//header" position="inside">
+                <button name="action_open_inter_company_wizard" 
+                        string="Send to Company" 
+                        type="object"
+                        class="oe_highlight"
+                        attrs="{'invisible': [('state', 'not in', ['purchase', 'done'])]}"
+                        groups="purchase.group_purchase_manager"/>
+            </xpath>
+            
+            <!-- Add field to show inter-company Sale Order link (main reference) -->
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="source_inter_company_so_id" 
+                       readonly="1" 
+                       attrs="{'invisible': [('source_inter_company_so_id', '=', False)]}"/>
+            </xpath>
+            
+            <!-- Show related inter-company POs if any -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Inter-Company Orders" name="inter_company_orders"
+                      attrs="{'invisible': [('inter_company_po_ids', '=', [])]}">
+                    <field name="inter_company_po_ids" readonly="1">
+                        <tree>
+                            <field name="name"/>
+                            <field name="partner_id"/>
+                            <field name="company_id"/>
+                            <field name="state"/>
+                            <field name="amount_total"/>
+                        </tree>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

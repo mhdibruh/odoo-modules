@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_barcode_label_print_job_tree" model="ir.ui.view">
+            <field name="name">barcode.label.print.job.tree</field>
+            <field name="model">barcode.label.print.job</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="id"/>
+                    <field name="company_id"/>
+                    <field name="user_id"/>
+                    <field name="state"/>
+                    <field name="done_qty"/>
+                    <field name="total_qty"/>
+                    <field name="started_at"/>
+                    <field name="finished_at"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_barcode_label_print_job_form" model="ir.ui.view">
+            <field name="name">barcode.label.print.job.form</field>
+            <field name="model">barcode.label.print.job</field>
+            <field name="arch" type="xml">
+                <form string="Mass Label Printing">
+                    <header>
+                        <button name="action_pause" type="object" string="Pause"
+                                class="btn-secondary" invisible="state not in ('queued','running')"/>
+                        <button name="action_resume" type="object" string="Resume"
+                                class="btn-primary" invisible="state != 'paused'"/>
+                        <button name="action_cancel" type="object" string="Cancel"
+                                class="btn-secondary" invisible="state in ('done','failed','cancelled')"/>
+                        <field name="state" widget="statusbar" statusbar_visible="queued,running,paused,done,failed,cancelled"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="company_id" readonly="1"/>
+                                <field name="user_id" readonly="1"/>
+                                <field name="config_id" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="done_qty" readonly="1"/>
+                                <field name="total_qty" readonly="1"/>
+                                <field name="last_batch_count" readonly="1"/>
+                                <field name="last_batch_seconds" readonly="1"/>
+                            </group>
+                        </group>
+
+                        <group string="Errors" invisible="not error_message">
+                            <field name="error_message" readonly="1" nolabel="1"/>
+                        </group>
+
+                        <div class="oe_note">
+                            <p>
+                                This job is processed in background (cron) in batches.
+                                Use <b>Pause</b>/<b>Resume</b> to control it.
+                            </p>
+                        </div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

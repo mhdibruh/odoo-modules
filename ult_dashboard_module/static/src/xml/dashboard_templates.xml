@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ult_dashboard_main">
+        <div class="ult_dashboard_container">
+            <div class="ult_dashboard_header">
+                <h1>Ultimate Dashboard</h1>
+                <div class="ult_dashboard_filters">
+                    <button class="btn btn-primary o_refresh_dashboard" t-on-click="refreshDashboard">Refresh</button>
+                </div>
+            </div>
+            <div class="ult_dashboard_content" t-if="!state.loading">
+                <!-- KPI Tiles -->
+                <div class="ult_dashboard_kpi_grid" t-if="state.kpiWidgets.length > 0">
+                    <t t-foreach="state.kpiWidgets" t-as="widget" t-key="widget.id">
+                        <t t-if="widget.kpi_layout === 'layout_1'">
+                            <t t-call="ult_dashboard.KPILayout1">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                        <t t-elif="widget.kpi_layout === 'layout_2'">
+                            <t t-call="ult_dashboard.KPILayout2">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                        <t t-elif="widget.kpi_layout === 'layout_3'">
+                            <t t-call="ult_dashboard.KPILayout3">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                        <t t-elif="widget.kpi_layout === 'layout_4'">
+                            <t t-call="ult_dashboard.KPILayout4">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                        <t t-elif="widget.kpi_layout === 'layout_5'">
+                            <t t-call="ult_dashboard.KPILayout5">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                        <t t-else="">
+                            <t t-call="ult_dashboard.KPILayout1">
+                                <t t-set="widget" t-value="widget"/>
+                            </t>
+                        </t>
+                    </t>
+                </div>
+                
+                <!-- Charts -->
+                <div class="ult_dashboard_charts_grid" t-if="state.chartWidgets.length > 0">
+                    <t t-foreach="state.chartWidgets" t-as="widget" t-key="widget.id">
+                        <DashboardChart widget="widget"/>
+                    </t>
+                </div>
+                
+                <!-- Tables -->
+                <div class="ult_dashboard_tables_grid" t-if="state.tableWidgets.length > 0">
+                    <t t-foreach="state.tableWidgets" t-as="widget" t-key="widget.id">
+                        <DashboardTable widget="widget"/>
+                    </t>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="ult_dashboard_empty" t-if="state.kpiWidgets.length === 0 and state.chartWidgets.length === 0 and state.tableWidgets.length === 0">
+                    No widgets configured. Please create widgets in the dashboard configuration.
+                </div>
+            </div>
+            <div class="ult_dashboard_loading" t-if="state.loading">
+                Loading dashboard...
+            </div>
+        </div>
+    </t>
+
+    <!-- KPI Tile Layout 1: Simple Number -->
+    <t t-name="ult_dashboard.KPILayout1">
+        <div class="ult_kpi_tile ult_kpi_layout_1">
+            <div class="ult_kpi_header">
+                <span class="ult_kpi_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_kpi_content">
+                <div class="ult_kpi_main_value" t-esc="DashboardUtils.formatNumber(widget.kpi_value or widget.kpi_average or 0, 2)"/>
+            </div>
+            <div class="ult_kpi_footer" t-if="widget.kpi_target">
+                <span class="ult_kpi_target_label">vs Target </span>
+                <span class="ult_kpi_target_value" t-esc="DashboardUtils.isInfinity(widget.kpi_target) ? '∞' : DashboardUtils.formatNumber(widget.kpi_target, 0)"/>
+            </div>
+        </div>
+    </t>
+
+    <!-- KPI Tile Layout 2: List View Grouped -->
+    <t t-name="ult_dashboard.KPILayout2">
+        <div class="ult_kpi_tile ult_kpi_layout_2">
+            <div class="ult_kpi_header">
+                <span class="ult_kpi_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_kpi_content">
+                <div class="ult_kpi_list_grouped" t-attf-id="kpi_list_2_#{widget.id}">
+                    <!-- List items will be loaded via JS -->
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- KPI Tile Layout 3: Previous vs Current -->
+    <t t-name="ult_dashboard.KPILayout3">
+        <div class="ult_kpi_tile ult_kpi_layout_3">
+            <div class="ult_kpi_header">
+                <span class="ult_kpi_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_kpi_content">
+                <div class="ult_kpi_previous">
+                    <span class="ult_kpi_label">Previous: </span>
+                    <span class="ult_kpi_value" t-esc="widget.kpi_previous"/>
+                </div>
+                <div class="ult_kpi_current">
+                    <span class="ult_kpi_label">Current: </span>
+                    <span class="ult_kpi_value" t-esc="widget.kpi_value"/>
+                </div>
+                <div class="ult_kpi_sum">
+                    <span class="ult_kpi_label">Sum: </span>
+                    <span class="ult_kpi_value" t-esc="widget.kpi_sum"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- KPI Tile Layout 4: Sum with Count -->
+    <t t-name="ult_dashboard.KPILayout4">
+        <div class="ult_kpi_tile ult_kpi_layout_4">
+            <div class="ult_kpi_header">
+                <span class="ult_kpi_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_kpi_content">
+                <div class="ult_kpi_sum">
+                    <span class="ult_kpi_value" t-esc="widget.kpi_sum"/>
+                </div>
+                <div class="ult_kpi_count">
+                    <span class="ult_kpi_value" t-esc="widget.kpi_count"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- KPI Tile Layout 5: List View Un-Grouped -->
+    <t t-name="ult_dashboard.KPILayout5">
+        <div class="ult_kpi_tile ult_kpi_layout_5">
+            <div class="ult_kpi_header">
+                <span class="ult_kpi_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_kpi_content">
+                <div class="ult_kpi_list_ungrouped" t-attf-id="kpi_list_5_#{widget.id}">
+                    <!-- List items will be loaded via JS -->
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Chart Container -->
+    <t t-name="ult_dashboard.ChartContainer">
+        <div class="ult_chart_container">
+            <div class="ult_chart_header">
+                <span class="ult_chart_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_chart_content">
+                <canvas class="ult_chart_canvas" t-ref="canvas"></canvas>
+            </div>
+        </div>
+    </t>
+
+    <!-- Table Container -->
+    <t t-name="ult_dashboard.TableContainer">
+        <div class="ult_table_container">
+            <div class="ult_table_header">
+                <span class="ult_table_title" t-esc="widget.name"/>
+            </div>
+            <div class="ult_table_content" t-if="!state.loading and state.data.length > 0">
+                <table class="ult_table">
+                    <thead class="ult_table_head">
+                        <tr>
+                            <t t-foreach="state.columns" t-as="column" t-key="column">
+                                <th t-esc="column"/>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody class="ult_table_body">
+                        <t t-foreach="state.data" t-as="row" t-key="row_index">
+                            <tr>
+                                <t t-foreach="state.columns" t-as="column" t-key="column">
+                                    <td t-esc="this.formatCellValue(row[column])"/>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+            <div class="ult_dashboard_empty" t-if="!state.loading and state.data.length === 0">
+                No data available
+            </div>
+            <div class="ult_dashboard_loading" t-if="state.loading">
+                Loading...
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Minimal demo record to keep demo loading happy -->
+    <record id="demo_my_model_1" model="my.module.model">
+        <field name="name">Demo Record 1</field>
+        <field name="amount">100.0</field>
+    </record>
+</odoo>
+
+

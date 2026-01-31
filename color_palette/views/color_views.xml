@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- 1. FORM VIEW first -->
+    <record id="view_color_palette_form" model="ir.ui.view">
+        <field name="name">color.palette.form</field>
+        <field name="model">color.palette</field>
+        <field name="arch" type="xml">
+            <form string="Color">
+                <sheet>
+                    <group>
+                        <field name="label" placeholder="Sky Blue"/>
+                        <field name="name" placeholder="#3498db or red"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- 2. KANBAN VIEW without button reference (we'll fix this later) -->
+    <record id="view_color_palette_kanban" model="ir.ui.view">
+        <field name="name">color.palette.kanban</field>
+        <field name="model">color.palette</field>
+        <field name="arch" type="xml">
+            <kanban class="o_color_palette_kanban" quick_create="false" create="false">
+                <!-- TEMPORARY: Remove button reference, we'll add it via Python -->
+                <field name="label"/>
+                <field name="name"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="o_color_card">
+                            <div class="o_color_swatch" t-att-style="'background-color:' + ((record.name &amp;&amp; record.name.value) || '')" t-att-data-color="(record.name &amp;&amp; record.name.value) || ''"/>
+                            <div class="o_color_label">
+                                <t t-esc="(record.label &amp;&amp; record.label.value) || ''"/>
+                            </div>
+                            <div class="o_color_hex">
+                                <t t-esc="(record.name &amp;&amp; record.name.value) || ''"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- 3. ACTIONS -->
+    <record id="action_color_palette" model="ir.actions.act_window">
+        <field name="name">Color Palette</field>
+        <field name="res_model">color.palette</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="view_id" ref="view_color_palette_kanban"/>
+    </record>
+
+    <record id="action_color_palette_form_new" model="ir.actions.act_window">
+        <field name="name">Add Color</field>
+        <field name="res_model">color.palette</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_color_palette_form"/>
+        <field name="target">new</field>
+        <field name="context">{'form_view_initial_mode': 'edit'}</field>
+    </record>
+</odoo>

@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_inter_company_purchase_db2db_wizard_user,inter.company.purchase.db2db.wizard.user,model_inter_company_purchase_db2db_wizard,base.group_user,1,1,1,1
+access_inter_company_purchase_db2db_wizard_manager,inter.company.purchase.db2db.wizard.manager,model_inter_company_purchase_db2db_wizard,purchase.group_purchase_manager,1,1,1,1
+access_db2db_connection_user,db2db.connection.user,model_db2db_connection,base.group_user,1,0,0,0
+access_db2db_connection_manager,db2db.connection.manager,model_db2db_connection,purchase.group_purchase_manager,1,1,1,0
+access_db2db_connection_admin,db2db.connection.admin,model_db2db_connection,base.group_system,1,1,1,1
+access_db2db_company_selector_user,db2db.company.selector.user,model_db2db_company_selector,base.group_user,1,1,1,1
+access_db2db_company_selector_manager,db2db.company.selector.manager,model_db2db_company_selector,purchase.group_purchase_manager,1,1,1,1

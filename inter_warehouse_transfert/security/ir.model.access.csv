@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_inter_warehouse_transfer_user,inter.warehouse.transfer.user,model_inter_warehouse_transfer,base.group_user,1,1,1,1
+access_inter_warehouse_transfer_line_user,inter.warehouse.transfer.line.user,model_inter_warehouse_transfer_line,base.group_user,1,1,1,1
+access_inter_warehouse_transfer_manager,inter.warehouse.transfer.manager,model_inter_warehouse_transfer,stock.group_stock_manager,1,1,1,1
+access_inter_warehouse_transfer_line_manager,inter.warehouse.transfer.line.manager,model_inter_warehouse_transfer_line,stock.group_stock_manager,1,1,1,1

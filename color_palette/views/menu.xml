@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Just create the root menu, don't try to reference actions that don't exist yet -->
+    <menuitem id="menu_color_root" name="Color Palette"/>
+</odoo>

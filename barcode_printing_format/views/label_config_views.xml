@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_barcode_label_config_tree" model="ir.ui.view">
+            <field name="name">barcode.label.config.tree</field>
+            <field name="model">barcode.label.config</field>
+            <field name="arch" type="xml">
+                <tree>
+                    <field name="company_id"/>
+                    <field name="width_mm"/>
+                    <field name="height_mm"/>
+                    <field name="zebra_host"/>
+                    <field name="zebra_port"/>
+                    <field name="copies_per_label"/>
+                    <field name="active"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_barcode_label_config_form" model="ir.ui.view">
+            <field name="name">barcode.label.config.form</field>
+            <field name="model">barcode.label.config</field>
+            <field name="arch" type="xml">
+                <form string="5x2.5cm Label Configuration">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                                <field name="active"/>
+                                <field name="width_mm"/>
+                                <field name="height_mm"/>
+                                <field name="copies_per_label"/>
+                            </group>
+                            <group string="Printer">
+                                <field name="zebra_host" placeholder="192.168.1.100"/>
+                                <field name="zebra_port"/>
+                                <field name="zebra_dpi"/>
+                            </group>
+                        </group>
+
+                        <div class="oe_note">
+                            <p>
+                                Only users in <b>Label Printing Config Admin</b> can edit these settings.
+                                All users will use the active configuration for their company.
+                            </p>
+                        </div>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_barcode_label_config" model="ir.actions.act_window">
+            <field name="name">Label Config (5x2.5)</field>
+            <field name="res_model">barcode.label.config</field>
+            <field name="view_mode">tree,form</field>
+            <field name="domain">[('company_id', '=', current_company_id)]</field>
+            <field name="context">{'default_company_id': current_company_id}</field>
+            <field name="groups_id" eval="[(4, ref('barcode_printing_format.group_label_config_admin'))]"/>
+        </record>
+
+        <menuitem id="menu_barcode_printing_root"
+                  name="Printing"
+                  parent="base.menu_administration"
+                  sequence="200"
+                  groups="barcode_printing_format.group_label_config_admin"/>
+        <menuitem id="menu_barcode_label_config"
+                  name="Labels 5x2.5 (ZPL)"
+                  parent="menu_barcode_printing_root"
+                  action="action_barcode_label_config"
+                  sequence="10"
+                  groups="barcode_printing_format.group_label_config_admin"/>
+    </data>
+</odoo>

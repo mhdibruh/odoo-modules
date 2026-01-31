@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ZPL Barcode Report Template -->
+    <template id="zpl_barcode_report_doc">
+        <t t-raw="zpl_output"/>
+    </template>
+    
+    <!-- ZPL Barcode Report Action -->
+    <record id="zpl_barcode_report_action" model="ir.actions.report">
+        <field name="name">ZPL Barcode Label</field>
+        <field name="model">report.sh_all_in_one_barcode_label.zpl_barcode_report_doc</field>
+        <field name="report_type">qweb-text</field>
+        <field name="report_name">sh_all_in_one_barcode_label.zpl_barcode_report_doc</field>
+        <field name="print_report_name">'ZPL_Barcode_Label.zpl'</field>
+    </record>
+</odoo>

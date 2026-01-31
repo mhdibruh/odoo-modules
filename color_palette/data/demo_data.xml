@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo colors so the palette is not empty on install -->
+    <record id="demo_color_red" model="color.palette">
+        <field name="label">Red</field>
+        <field name="name">#e74c3c</field>
+    </record>
+    
+    <!-- Demo CAF tournament with 4 groups and 4 teams each -->
+    <record id="demo_caf_tournament" model="caf.tournament">
+        <field name="name">CAF Demo Tournament</field>
+    </record>
+
+    <!-- Groups -->
+    <record id="demo_caf_group_a" model="caf.group">
+        <field name="name">Group A</field>
+        <field name="tournament_id" ref="demo_caf_tournament"/>
+    </record>
+    <record id="demo_caf_group_b" model="caf.group">
+        <field name="name">Group B</field>
+        <field name="tournament_id" ref="demo_caf_tournament"/>
+    </record>
+    <record id="demo_caf_group_c" model="caf.group">
+        <field name="name">Group C</field>
+        <field name="tournament_id" ref="demo_caf_tournament"/>
+    </record>
+    <record id="demo_caf_group_d" model="caf.group">
+        <field name="name">Group D</field>
+        <field name="tournament_id" ref="demo_caf_tournament"/>
+    </record>
+
+    <!-- Teams and memberships: 4 teams per group -->
+    <!-- Group A teams -->
+    <record id="demo_team_g1_t1" model="caf.team"><field name="name">A Team 1</field></record>
+    <record id="demo_team_g1_t2" model="caf.team"><field name="name">A Team 2</field></record>
+    <record id="demo_team_g1_t3" model="caf.team"><field name="name">A Team 3</field></record>
+    <record id="demo_team_g1_t4" model="caf.team"><field name="name">A Team 4</field></record>
+    <record id="demo_g1_m1" model="caf.group.team"><field name="group_id" ref="demo_caf_group_a"/><field name="team_id" ref="demo_team_g1_t1"/></record>
+    <record id="demo_g1_m2" model="caf.group.team"><field name="group_id" ref="demo_caf_group_a"/><field name="team_id" ref="demo_team_g1_t2"/></record>
+    <record id="demo_g1_m3" model="caf.group.team"><field name="group_id" ref="demo_caf_group_a"/><field name="team_id" ref="demo_team_g1_t3"/></record>
+    <record id="demo_g1_m4" model="caf.group.team"><field name="group_id" ref="demo_caf_group_a"/><field name="team_id" ref="demo_team_g1_t4"/></record>
+
+    <!-- Group B teams -->
+    <record id="demo_team_g2_t1" model="caf.team"><field name="name">B Team 1</field></record>
+    <record id="demo_team_g2_t2" model="caf.team"><field name="name">B Team 2</field></record>
+    <record id="demo_team_g2_t3" model="caf.team"><field name="name">B Team 3</field></record>
+    <record id="demo_team_g2_t4" model="caf.team"><field name="name">B Team 4</field></record>
+    <record id="demo_g2_m1" model="caf.group.team"><field name="group_id" ref="demo_caf_group_b"/><field name="team_id" ref="demo_team_g2_t1"/></record>
+    <record id="demo_g2_m2" model="caf.group.team"><field name="group_id" ref="demo_caf_group_b"/><field name="team_id" ref="demo_team_g2_t2"/></record>
+    <record id="demo_g2_m3" model="caf.group.team"><field name="group_id" ref="demo_caf_group_b"/><field name="team_id" ref="demo_team_g2_t3"/></record>
+    <record id="demo_g2_m4" model="caf.group.team"><field name="group_id" ref="demo_caf_group_b"/><field name="team_id" ref="demo_team_g2_t4"/></record>
+
+    <!-- Group C teams -->
+    <record id="demo_team_g3_t1" model="caf.team"><field name="name">C Team 1</field></record>
+    <record id="demo_team_g3_t2" model="caf.team"><field name="name">C Team 2</field></record>
+    <record id="demo_team_g3_t3" model="caf.team"><field name="name">C Team 3</field></record>
+    <record id="demo_team_g3_t4" model="caf.team"><field name="name">C Team 4</field></record>
+    <record id="demo_g3_m1" model="caf.group.team"><field name="group_id" ref="demo_caf_group_c"/><field name="team_id" ref="demo_team_g3_t1"/></record>
+    <record id="demo_g3_m2" model="caf.group.team"><field name="group_id" ref="demo_caf_group_c"/><field name="team_id" ref="demo_team_g3_t2"/></record>
+    <record id="demo_g3_m3" model="caf.group.team"><field name="group_id" ref="demo_caf_group_c"/><field name="team_id" ref="demo_team_g3_t3"/></record>
+    <record id="demo_g3_m4" model="caf.group.team"><field name="group_id" ref="demo_caf_group_c"/><field name="team_id" ref="demo_team_g3_t4"/></record>
+
+    <!-- Group D teams -->
+    <record id="demo_team_g4_t1" model="caf.team"><field name="name">D Team 1</field></record>
+    <record id="demo_team_g4_t2" model="caf.team"><field name="name">D Team 2</field></record>
+    <record id="demo_team_g4_t3" model="caf.team"><field name="name">D Team 3</field></record>
+    <record id="demo_team_g4_t4" model="caf.team"><field name="name">D Team 4</field></record>
+    <record id="demo_g4_m1" model="caf.group.team"><field name="group_id" ref="demo_caf_group_d"/><field name="team_id" ref="demo_team_g4_t1"/></record>
+    <record id="demo_g4_m2" model="caf.group.team"><field name="group_id" ref="demo_caf_group_d"/><field name="team_id" ref="demo_team_g4_t2"/></record>
+    <record id="demo_g4_m3" model="caf.group.team"><field name="group_id" ref="demo_caf_group_d"/><field name="team_id" ref="demo_team_g4_t3"/></record>
+    <record id="demo_g4_m4" model="caf.group.team"><field name="group_id" ref="demo_caf_group_d"/><field name="team_id" ref="demo_team_g4_t4"/></record>
+
+    <!-- Sample matches: a few per group to show points -->
+    <record id="demo_g1_m_a1" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_a"/>
+        <field name="team_a_id" ref="demo_team_g1_t1"/>
+        <field name="team_b_id" ref="demo_team_g1_t2"/>
+        <field name="score_a">2</field>
+        <field name="score_b">1</field>
+    </record>
+    <record id="demo_g1_m_a2" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_a"/>
+        <field name="team_a_id" ref="demo_team_g1_t3"/>
+        <field name="team_b_id" ref="demo_team_g1_t4"/>
+        <field name="score_a">0</field>
+        <field name="score_b">0</field>
+    </record>
+
+    <record id="demo_g2_m_a1" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_b"/>
+        <field name="team_a_id" ref="demo_team_g2_t1"/>
+        <field name="team_b_id" ref="demo_team_g2_t2"/>
+        <field name="score_a">1</field>
+        <field name="score_b">3</field>
+    </record>
+    <record id="demo_g2_m_a2" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_b"/>
+        <field name="team_a_id" ref="demo_team_g2_t3"/>
+        <field name="team_b_id" ref="demo_team_g2_t4"/>
+        <field name="score_a">2</field>
+        <field name="score_b">2</field>
+    </record>
+
+    <record id="demo_g3_m_a1" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_c"/>
+        <field name="team_a_id" ref="demo_team_g3_t1"/>
+        <field name="team_b_id" ref="demo_team_g3_t2"/>
+        <field name="score_a">4</field>
+        <field name="score_b">1</field>
+    </record>
+    <record id="demo_g3_m_a2" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_c"/>
+        <field name="team_a_id" ref="demo_team_g3_t3"/>
+        <field name="team_b_id" ref="demo_team_g3_t4"/>
+        <field name="score_a">1</field>
+        <field name="score_b">2</field>
+    </record>
+
+    <record id="demo_g4_m_a1" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_d"/>
+        <field name="team_a_id" ref="demo_team_g4_t1"/>
+        <field name="team_b_id" ref="demo_team_g4_t2"/>
+        <field name="score_a">0</field>
+        <field name="score_b">1</field>
+    </record>
+    <record id="demo_g4_m_a2" model="caf.match">
+        <field name="group_id" ref="demo_caf_group_d"/>
+        <field name="team_a_id" ref="demo_team_g4_t3"/>
+        <field name="team_b_id" ref="demo_team_g4_t4"/>
+        <field name="score_a">3</field>
+        <field name="score_b">0</field>
+    </record>
+
+    <record id="demo_color_blue" model="color.palette">
+        <field name="label">Blue</field>
+        <field name="name">#3498db</field>
+    </record>
+
+    <record id="demo_color_green" model="color.palette">
+        <field name="label">Green</field>
+        <field name="name">#2ecc71</field>
+    </record>
+
+    <record id="demo_color_yellow" model="color.palette">
+        <field name="label">Yellow</field>
+        <field name="name">#f1c40f</field>
+    </record>
+
+    <record id="demo_color_purple" model="color.palette">
+        <field name="label">Purple</field>
+        <field name="name">#9b59b6</field>
+    </record>
+</odoo>
+
+

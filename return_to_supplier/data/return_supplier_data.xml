@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sequence for Return Supplier Orders -->
+    <record id="seq_return_supplier" model="ir.sequence">
+        <field name="name">Return to Supplier Sequence</field>
+        <field name="code">return.supplier</field>
+        <field name="prefix">RET-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Purchase Order Form View to Add Buttons and Fields -->
+    <record id="view_purchase_order_form_inter_company" model="ir.ui.view">
+        <field name="name">purchase.order.form.inter.company</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Ensure fields are loaded first -->
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="db2db_sent" invisible="1"/>
+            </xpath>
+            
+            <!-- Add button in header (will appear with other action buttons) -->
+            <!-- Button appears for confirmed purchase orders (purchase/done state) -->
+            <xpath expr="//header" position="inside">
+                <!-- DB to DB Transfer Button (External Database) -->
+                <button name="action_open_db2db_wizard" 
+                        string="Send to External DB" 
+                        type="object"
+                        class="oe_highlight"
+                        attrs="{'invisible': [('state', 'not in', ['purchase', 'done'])]}"
+                        groups="purchase.group_purchase_manager"/>
+            </xpath>
+            
+            <!-- Add DB2DB tracking fields near partner_ref -->
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="db2db_target_reference" 
+                       readonly="1" 
+                       attrs="{'invisible': [('db2db_sent', '=', False)]}"/>
+                <field name="db2db_last_send_date" 
+                       readonly="1" 
+                       attrs="{'invisible': [('db2db_sent', '=', False)]}"/>
+            </xpath>
+        </field>
+    </record>
+    
+    <!-- Add smart button to show DB2DB status -->
+    <record id="view_purchase_order_form_db2db_status" model="ir.ui.view">
+        <field name="name">purchase.order.form.db2db.status</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="priority">20</field>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button class="oe_stat_button" 
+                        icon="fa-database"
+                        name="action_open_db2db_wizard"
+                        type="object"
+                        attrs="{'invisible': ['|', ('state', 'not in', ['purchase', 'done']), ('db2db_sent', '=', True)]}"
+                        groups="purchase.group_purchase_manager">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Send to</span>
+                        <span class="o_stat_text">External DB</span>
+                    </div>
+                </button>
+                <button class="oe_stat_button" 
+                        icon="fa-check-circle"
+                        disabled="1"
+                        attrs="{'invisible': [('db2db_sent', '=', False)]}">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="db2db_target_reference" nolabel="1"/></span>
+                        <span class="o_stat_text">Sent to External DB</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

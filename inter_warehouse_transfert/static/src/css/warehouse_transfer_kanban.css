@@ -1,0 +1,183 @@
+/* Warehouse Transfer Kanban Styling */
+
+/* Dashboard grid layout (like Inventory Overview) */
+.o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_view {
+    padding: 16px;
+}
+
+/* Each record is a tile */
+.o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_record {
+    display: inline-block;
+    vertical-align: top;
+    margin: 0 16px 16px 0;
+}
+
+/* On modern browsers, prefer CSS grid when possible */
+@supports (display: grid) {
+    .o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_view .o_kanban_renderer {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 16px;
+        align-items: stretch;
+    }
+    .o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_record {
+        display: block;
+        margin: 0;
+    }
+}
+
+/* Warehouse Card Styling */
+.warehouse_transfer_card {
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    min-width: 280px;
+    max-width: 320px;
+    flex: 1 1 300px;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+    margin: 0 !important;
+}
+
+.warehouse_transfer_card.wt_level_ok { border-left: 6px solid #28a745; }
+.warehouse_transfer_card.wt_level_warn { border-left: 6px solid #f0ad4e; }
+.warehouse_transfer_card.wt_level_danger { border-left: 6px solid #dc3545; }
+
+.warehouse_transfer_card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+    border-color: #667eea;
+    cursor: pointer;
+}
+
+.warehouse_card_header {
+    padding: 20px 20px 15px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to right, #f8f9ff 0%, #ffffff 100%);
+}
+
+.warehouse_icon {
+    font-size: 24px;
+    color: #667eea;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.warehouse_name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2c3e50;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+.warehouse_card_body {
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    background: #fafbfc;
+}
+
+.warehouse_card_footer {
+    padding: 12px 16px 16px 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffffff;
+    border-top: 1px solid #f0f0f0;
+}
+
+.wt_btn_kpi {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 8px 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.wt_btn_badge {
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 4px 8px;
+}
+
+.wt_btn_new {
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-weight: 600;
+}
+
+.transfer_count_display {
+    text-align: center;
+    width: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 24px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+}
+
+.transfer_count_number {
+    color: #ffffff;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.transfer_count_label {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 500;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .warehouse_transfer_card {
+        min-width: 250px;
+        max-width: 280px;
+    }
+}
+
+@media (max-width: 768px) {
+    .o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_view {
+        padding: 12px;
+    }
+    
+    .warehouse_transfer_card {
+        min-width: 100% !important;
+        max-width: 100% !important;
+    }
+    
+    .warehouse_card_footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .wt_btn_kpi,
+    .wt_btn_new {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .transfer_count_number {
+        font-size: 40px;
+    }
+}
+
+/* Empty state */
+.o_kanban_dashboard.warehouse_transfer_kanban_view .o_kanban_empty {
+    padding: 40px;
+    text-align: center;
+}
