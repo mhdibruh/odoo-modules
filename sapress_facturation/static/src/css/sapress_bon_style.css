@@ -1,0 +1,583 @@
+/* Form width styling */
+.sapress-bon-form .o_form_view .o_form_sheet {
+    max-width: 95% !important;
+    width: 95% !important;
+}
+
+.sapress-bon-form .o_form_view {
+    max-width: 95% !important;
+}
+
+/* Force styling for matched records tables */
+.sapress-matched-tables {
+    display: flex !important;
+    width: 100% !important;
+    gap: 30px !important;
+    margin-top: 20px !important;
+    margin-bottom: 20px !important;
+    padding: 0 !important;
+}
+
+.sapress-table-container {
+    flex: 1 !important;
+    min-width: 0 !important;
+    width: 50% !important;
+    max-width: 50% !important;
+    background: #ffffff !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 8px !important;
+    padding: 20px !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+/* Additional info section (notebook) */
+.sapress-additional-info {
+    width: 100% !important;
+    margin-top: 30px !important;
+    margin-bottom: 20px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-notebook {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-notebook .nav-tabs {
+    border-bottom: 2px solid #dee2e6 !important;
+    margin-bottom: 20px !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
+
+.sapress-notebook .nav-tabs .nav-link {
+    padding: 12px 20px !important;
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    color: #495057 !important;
+    border: none !important;
+    border-bottom: 3px solid transparent !important;
+    transition: all 0.3s ease !important;
+}
+
+.sapress-notebook .nav-tabs .nav-link:hover {
+    color: #007bff !important;
+    border-bottom-color: #007bff !important;
+    background-color: #f8f9fa !important;
+}
+
+.sapress-notebook .nav-tabs .nav-link.active {
+    color: #007bff !important;
+    border-bottom-color: #007bff !important;
+    background-color: transparent !important;
+}
+
+.sapress-full-width-table {
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 8px !important;
+    padding: 20px !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    box-sizing: border-box !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+
+/* Ensure notebook page content doesn't overflow */
+.sapress-notebook .tab-content {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-notebook .tab-pane {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-full-width-table .o_list_view {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-full-width-table .o_list_table {
+    width: 100% !important;
+    min-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin-top: 10px !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-full-width-table .o_list_table thead {
+    background-color: #f8f9fa !important;
+}
+
+.sapress-full-width-table .o_list_table th {
+    background-color: #f8f9fa !important;
+    color: #495057 !important;
+    font-weight: 600 !important;
+    padding: 12px 15px !important;
+    border-bottom: 2px solid #dee2e6 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    display: table-cell !important;
+    visibility: visible !important;
+    font-size: 13px !important;
+    box-sizing: border-box !important;
+    min-width: 120px !important;
+}
+
+.sapress-full-width-table .o_list_table td {
+    padding: 12px 15px !important;
+    border-bottom: 1px solid #e9ecef !important;
+    display: table-cell !important;
+    visibility: visible !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    box-sizing: border-box !important;
+    min-width: 120px !important;
+}
+
+.sapress-full-width-table .o_list_table tbody tr:hover {
+    background-color: #f8f9fa !important;
+}
+
+.sapress-full-width-table .o_list_table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Column widths for full-width tables - use auto layout for better visibility */
+.sapress-full-width-table .o_list_table th[data-name="reference_externe"],
+.sapress-full-width-table .o_list_table td[data-name="reference_externe"] {
+    min-width: 200px !important;
+    width: auto !important;
+}
+
+.sapress-full-width-table .o_list_table th[data-name="client_final"],
+.sapress-full-width-table .o_list_table td[data-name="client_final"] {
+    min-width: 250px !important;
+    width: auto !important;
+}
+
+.sapress-full-width-table .o_list_table th[data-name="date"],
+.sapress-full-width-table .o_list_table td[data-name="date"] {
+    min-width: 120px !important;
+    width: auto !important;
+}
+
+.sapress-full-width-table .o_list_table th[data-name="montant_a_retourner"],
+.sapress-full-width-table .o_list_table td[data-name="montant_a_retourner"] {
+    min-width: 150px !important;
+    width: auto !important;
+    text-align: right !important;
+}
+
+/* Button styling in table rows */
+.sapress-table-container .o_list_table td button,
+.sapress-full-width-table .o_list_table td button {
+    padding: 4px 8px !important;
+    margin: 0 2px !important;
+    font-size: 12px !important;
+    min-width: 60px !important;
+}
+
+.sapress-table-container .o_list_table th:has(button),
+.sapress-full-width-table .o_list_table th:has(button) {
+    min-width: 140px !important;
+    width: auto !important;
+    text-align: center !important;
+}
+
+.sapress-table-container .o_list_table td:has(button),
+.sapress-full-width-table .o_list_table td:has(button) {
+    text-align: center !important;
+    padding: 8px 4px !important;
+}
+
+.sapress-table-title {
+    margin-bottom: 15px !important;
+    margin-top: 0 !important;
+    font-weight: 600 !important;
+    font-size: 18px !important;
+    color: #212529 !important;
+    padding-bottom: 10px !important;
+    border-bottom: 2px solid #007bff !important;
+}
+
+.sapress-table-container .o_list_view {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    /* Ensure both Vente and Sapress tables have the same visible height */
+    min-height: 220px !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-table-container .o_list_table {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    margin-top: 10px !important;
+    margin-bottom: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-table-container .o_list_table thead {
+    background-color: #f8f9fa !important;
+}
+
+.sapress-table-container .o_list_table th {
+    background-color: #f8f9fa !important;
+    color: #495057 !important;
+    font-weight: 600 !important;
+    padding: 12px 8px !important;
+    border-bottom: 2px solid #dee2e6 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    display: table-cell !important;
+    visibility: visible !important;
+    font-size: 13px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+}
+
+.sapress-table-container .o_list_table td {
+    padding: 12px 8px !important;
+    border-bottom: 1px solid #e9ecef !important;
+    display: table-cell !important;
+    visibility: visible !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    font-size: 13px !important;
+    color: #212529 !important;
+    box-sizing: border-box !important;
+    vertical-align: top !important;
+    height: auto !important;
+    min-height: 40px !important;
+}
+
+.sapress-table-container .o_list_table tbody tr:hover {
+    background-color: #f8f9fa !important;
+}
+
+.sapress-table-container .o_list_table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+/* Make Odoo list decoration-success rows clearly green in both tables */
+.sapress-table-container .o_data_row.o_list_view_success > td {
+    background-color: #e6ffed !important;
+}
+
+/* Hide column settings (gear) for the Sapress (Matched Only) table */
+.sapress-sapress-table .o_optional_columns_dropdown_toggle {
+    display: none !important;
+}
+
+/* Force all columns to be visible */
+.sapress-table-container .o_list_table thead th,
+.sapress-table-container .o_list_table tbody td {
+    display: table-cell !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+/* Specific column visibility and width control */
+.sapress-table-container .o_list_table th[data-name="name"],
+.sapress-table-container .o_list_table td[data-name="name"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 15% !important;
+    opacity: 1 !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="reference_externe"],
+.sapress-table-container .o_list_table td[data-name="reference_externe"],
+.sapress-table-container .o_list_table th[data-name="reference_externe_with_status"],
+.sapress-table-container .o_list_table td[data-name="reference_externe_with_status"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 20% !important;
+    opacity: 1 !important;
+    padding-right: 8px !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="partner_id"],
+.sapress-table-container .o_list_table td[data-name="partner_id"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 25% !important;
+    opacity: 1 !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="date_order"],
+.sapress-table-container .o_list_table td[data-name="date_order"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 22% !important;
+    white-space: nowrap !important;
+    word-wrap: normal !important;
+    opacity: 1 !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="amount_total"],
+.sapress-table-container .o_list_table td[data-name="amount_total"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 15% !important;
+    opacity: 1 !important;
+    text-align: right !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="client_final"],
+.sapress-table-container .o_list_table td[data-name="client_final"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 30% !important;
+    opacity: 1 !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="date"],
+.sapress-table-container .o_list_table td[data-name="date"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 20% !important;
+    opacity: 1 !important;
+}
+
+.sapress-table-container .o_list_table th[data-name="montant_a_retourner"],
+.sapress-table-container .o_list_table td[data-name="montant_a_retourner"] {
+    display: table-cell !important;
+    visibility: visible !important;
+    width: 22% !important;
+    opacity: 1 !important;
+    text-align: right !important;
+}
+
+/* Reference externe with status label below it */
+.sapress-ref-with-status {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.sapress-ref-value {
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+    color: #212529 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.sapress-ref-status {
+    line-height: 1 !important;
+    margin-top: 2px !important;
+    margin-bottom: 0 !important;
+    padding: 0 !important;
+    width: fit-content !important;
+}
+
+.sapress-status {
+    display: inline-block !important;
+    padding: 1px 6px !important;
+    border-radius: 10px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    font-weight: 600 !important;
+    color: #fff !important;
+    vertical-align: middle !important;
+}
+
+.sapress-status-paid {
+    background-color: #28a745 !important; /* green */
+}
+
+.sapress-status-open {
+    background-color: #007bff !important; /* blue */
+}
+
+.sapress-status-missing {
+    background-color: #fd7e14 !important; /* orange */
+}
+
+/* Fix text wrapping in comparison columns */
+.sapress-comparison-column {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+.sapress-comparison-column * {
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+}
+
+.sapress-comparison-column .o_field_char,
+.sapress-comparison-column .o_field_text,
+.sapress-comparison-column .o_readonly_modifier,
+.sapress-comparison-column .o_field_widget,
+.sapress-comparison-column .o_input,
+.sapress-comparison-column .o_field_widget input,
+.sapress-comparison-column .o_field_widget span {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    max-width: 100% !important;
+    line-height: 1.5 !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+/* Client fields - allow proper word breaking without cutting words */
+.sapress-client-field,
+.sapress-client-field *,
+.sapress-client-field .o_field_widget,
+.sapress-client-field .o_input,
+.sapress-client-field .o_field_widget input,
+.sapress-client-field .o_field_widget span,
+.sapress-client-field .o_readonly_modifier {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    line-height: 1.5 !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Ensure all text in comparison columns wraps properly */
+.sapress-comparison-column .o_label,
+.sapress-comparison-column label,
+.sapress-comparison-column .o_field_label {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+}
+
+/* Fix group and field container widths */
+.sapress-comparison-column .o_group,
+.sapress-comparison-column .o_group .o_group {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+.sapress-comparison-column .o_field_widget {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* Target the actual input/span elements inside fields */
+.sapress-comparison-column input[readonly],
+.sapress-comparison-column span,
+.sapress-comparison-column .o_input_dropdown,
+.sapress-comparison-column .o_field_char input,
+.sapress-comparison-column .o_field_char span {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    line-height: 1.5 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Ensure labels don't cause issues */
+.sapress-comparison-column .o_label {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+}
+
+/* Fix for Odoo's field rendering */
+.sapress-comparison-column .o_form_label,
+.sapress-comparison-column label {
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    max-width: 100% !important;
+}
+
+/* Comprehensive fix for all text elements in comparison columns */
+.sapress-comparison-column .o_field_widget > *,
+.sapress-comparison-column .o_readonly_modifier > *,
+.sapress-comparison-column [readonly],
+.sapress-comparison-column .o_input,
+.sapress-comparison-column .o_field_char > *,
+.sapress-comparison-column .o_field_text > * {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    line-height: 1.5 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Specific fix for client fields */
+.sapress-client-field .o_field_widget > *,
+.sapress-client-field .o_readonly_modifier > *,
+.sapress-client-field [readonly],
+.sapress-client-field .o_input,
+.sapress-client-field input,
+.sapress-client-field span {
+    word-break: break-word !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+    hyphens: auto !important;
+    line-height: 1.5 !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    display: block !important;
+    width: 100% !important;
+}
+

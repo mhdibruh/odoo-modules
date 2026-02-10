@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cron: auto-confirm draft inter-warehouse transfers based on per-warehouse delay -->
+    <record id="ir_cron_auto_confirm_inter_warehouse_transfers" model="ir.cron">
+        <field name="name">Auto-confirm IWT drafts</field>
+        <field name="model_id" ref="model_inter_warehouse_transfer"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_auto_confirm_draft_transfers()</field>
+        <!-- Run every 15 minutes by default -->
+        <field name="interval_number">15</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

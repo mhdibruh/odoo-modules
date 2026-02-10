@@ -951,7 +951,7 @@ export class DashboardController extends Component {
                     },
                 },
                 // Medium Charts (Full width by default for better visibility)
-                {
+            {
                     id: 6,
                     name: "Sales by Category",
                     widget_type: "chart",
@@ -975,8 +975,8 @@ export class DashboardController extends Component {
                 {
                     id: 8,
                     name: "POS by Location",
-                    widget_type: "chart",
-                    chart_type: "bar",
+                widget_type: "chart",
+                chart_type: "bar",
                     chart_size: "medium", // Medium - full width
                     sampleData: {
                         labels: posLocationChartData.labels,
@@ -2591,7 +2591,7 @@ DashboardController.template = xml`
                                             t-on-click="() => this.editKpiTarget(widget)">
                                         <i class="fa fa-bullseye"></i>
                                     </button>
-                                </div>
+                            </div>
                             </div>
                             <div class="ult_kpi_content" t-att-class="{'ult_values_hidden': state.hiddenValues.has(widget.id)}">
                                 <div class="ult_kpi_main_value" t-esc="widget.isCurrency ? DashboardUtils.formatCurrency(widget.kpi_value || widget.kpi_average || 0) : DashboardUtils.formatNumber(widget.kpi_value || widget.kpi_average || 0, 0)"/>
@@ -2619,7 +2619,7 @@ DashboardController.template = xml`
                                             t-on-click="() => this.toggleWidgetValues(widget.id)">
                                         <i class="fa" t-att-class="state.hiddenValues.has(widget.id) ? 'fa-eye-slash' : 'fa-eye'"></i>
                                     </button>
-                                </div>
+                            </div>
                             </div>
                             <div class="ult_kpi_content" t-att-class="{'ult_values_hidden': state.hiddenValues.has(widget.id)}">
                                 <div class="ult_kpi_list_grouped" t-attf-id="kpi_list_2_#{widget.id}">
@@ -2654,7 +2654,7 @@ DashboardController.template = xml`
                                             t-on-click="() => this.editKpiTarget(widget)">
                                         <i class="fa fa-bullseye"></i>
                                     </button>
-                                </div>
+                            </div>
                             </div>
                             <div class="ult_kpi_content" t-att-class="{'ult_values_hidden': state.hiddenValues.has(widget.id)}">
                                 <div class="ult_kpi_previous">
@@ -2694,7 +2694,7 @@ DashboardController.template = xml`
                                             t-on-click="() => this.editKpiTarget(widget)">
                                         <i class="fa fa-bullseye"></i>
                                     </button>
-                                </div>
+                            </div>
                             </div>
                             <div class="ult_kpi_content" t-att-class="{'ult_values_hidden': state.hiddenValues.has(widget.id)}">
                                 <div class="ult_kpi_sum">
@@ -2723,7 +2723,7 @@ DashboardController.template = xml`
                                             t-on-click="() => this.toggleWidgetValues(widget.id)">
                                         <i class="fa" t-att-class="state.hiddenValues.has(widget.id) ? 'fa-eye-slash' : 'fa-eye'"></i>
                                     </button>
-                                </div>
+                            </div>
                             </div>
                             <div class="ult_kpi_content" t-att-class="{'ult_values_hidden': state.hiddenValues.has(widget.id)}">
                                 <div class="ult_kpi_list_ungrouped" t-attf-id="kpi_list_5_#{widget.id}">
@@ -2830,7 +2830,7 @@ DashboardController.template = xml`
                         <div class="ult_widget_drag_handle" title="Drag to reorder">
                             <i class="fa fa-grip-vertical"></i>
                         </div>
-                        <DashboardTable t-props="{widget: widget}"/>
+                    <DashboardTable t-props="{widget: widget}"/>
                     </div>
                 </t>
             </div>

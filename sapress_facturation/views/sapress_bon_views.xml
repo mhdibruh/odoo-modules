@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Action for Sapress Bons -->
+    <record id="action_sapress_bon" model="ir.actions.act_window">
+        <field name="name">Bons</field>
+        <field name="res_model">sapress.bon</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Bon
+            </p>
+            <p>
+                Bons allow you to group sales orders and prepare them for external
+                XLSX reconciliation using optimized Odoo tools.
+            </p>
+        </field>
+    </record>
+
+    <!-- Top-level app menu -->
+    <menuitem
+        id="menu_sapress_root"
+        name="Sapress Bons"
+        sequence="15"
+        web_icon="sapress_facturation,static/description/icon.png"
+    />
+
+    <!-- Main menu and submenus -->
+    <menuitem
+        id="menu_sapress_bon_main"
+        name="Bons"
+        parent="menu_sapress_root"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_sapress_bon"
+        name="Bons"
+        parent="menu_sapress_bon_main"
+        action="action_sapress_bon"
+        sequence="10"
+    />
+
+    <!-- Tree view -->
+    <record id="view_sapress_bon_tree" model="ir.ui.view">
+        <field name="name">sapress.bon.tree</field>
+        <field name="model">sapress.bon</field>
+        <field name="arch" type="xml">
+            <tree string="Bons" default_order="id desc">
+                <field name="name"/>
+                <field name="sale_order_ids" widget="many2many_tags"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Form view with two-column layout -->
+    <record id="view_sapress_bon_form" model="ir.ui.view">
+        <field name="name">sapress.bon.form</field>
+        <field name="model">sapress.bon</field>
+        <field name="arch" type="xml">
+            <form string="Bon" class="sapress-bon-form" chatter_position="side">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object" 
+                                class="oe_stat_button" icon="fa-file-text-o" 
+                                attrs="{'invisible': [('invoice_ids', '=', [])]}">
+                            <field name="invoice_ids" widget="statinfo" string="Factures"/>
+                        </button>
+                        <button name="action_view_payments" type="object" 
+                                class="oe_stat_button" icon="fa-money" 
+                                attrs="{'invisible': [('payment_ids', '=', [])]}">
+                            <field name="payment_ids" widget="statinfo" string="Paiements"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name" string="Référence du Bon" readonly="1"/>
+                            <field name="company_id" string="Société" readonly="1" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="user_id" string="Responsable" readonly="1"/>
+                            <field name="date" string="Date"/>
+                        </group>
+                    </group>
+
+                    <!-- First step: only upload the XLSX file -->
+                    <group string="Import XLSX" attrs="{'invisible': [('xlsx_imported', '=', True)]}">
+                        <field name="xlsx_file" filename="xlsx_filename"/>
+                        <field name="xlsx_filename" invisible="1"/>
+                        <field name="xlsx_imported" invisible="1"/>
+                    </group>
+                    <div attrs="{'invisible': [('xlsx_imported', '=', True)]}" style="text-align: center; margin: 15px 0;">
+                        <button
+                            name="action_import_xlsx"
+                            string="Confirm &amp; Import XLSX"
+                            type="object"
+                            class="btn-primary"
+                        />
+                    </div>
+
+                    <!-- After import: show the two list views side by side with matched records -->
+                    <separator string="Matched Records" attrs="{'invisible': [('xlsx_imported', '=', False)]}"/>
+                    <div attrs="{'invisible': [('xlsx_imported', '=', False)]}" class="sapress-matched-tables">
+                        <!-- Left: Sale (Matched Sales Orders) - 50% width -->
+                        <div class="sapress-table-container sapress-sale-table">
+                            <h3 class="sapress-table-title">Sale</h3>
+                            <field name="sale_order_ids" readonly="1" nolabel="1" options="{'no_create': True, 'no_open': True, 'limit': 15}">
+                                <!-- Sort by reference_externe so rows align with Sapress table -->
+                                <tree default_order="reference_externe asc"
+                                      string="Matched Sales Orders"
+                                      create="0" delete="0" edit="0" sample="1"
+                                      limit="15"
+                                      decoration-success="is_invoice_paid">
+                                    <field name="company_id" invisible="1"/>
+                                    <field name="name" string="Order Number" optional="show"/>
+                                    <field name="reference_externe" string="Référence externe" optional="show"/>
+                                    <field name="partner_id" string="Client" optional="show"/>
+                                    <field name="date_order" string="Date" optional="show"/>
+                                    <field name="amount_total" string="Total" optional="show"/>
+                                    <!-- Used for row decoration when invoice is paid -->
+                                    <field name="is_invoice_paid" invisible="1"/>
+                                </tree>
+                            </field>
+                        </div>
+                        <!-- Right: Sapress (Matched Imported XLSX lines) - 50% width -->
+                        <div class="sapress-table-container sapress-sapress-table">
+                            <h3 class="sapress-table-title">Sapress (Matched Only)</h3>
+                            <!-- Use dedicated matched_line_ids field so domain is always correct -->
+                            <field name="matched_line_ids" readonly="1" nolabel="1" options="{'no_create': True, 'form_view_ref': False, 'limit': 15}">
+                                <!-- Sort by reference_externe so rows align with Sale table -->
+                                <tree default_order="reference_externe asc"
+                                      string="Matched XLSX Lines"
+                                      create="0" delete="0" edit="0"
+                                      limit="15"
+                                      decoration-success="invoice_payment_state == 'paid'">
+                                    <field name="reference_externe" invisible="1"/>
+                                    <field name="reference_externe_with_status" string="Référence externe" widget="html" optional="show"/>
+                                    <field name="client_final" string="Client" optional="show"/>
+                                    <field name="date" string="Date" optional="show"/>
+                                    <field name="montant_a_retourner" string="Montant à retourner" optional="show"/>
+                                    <!-- Used for row decoration when invoice is paid -->
+                                    <field name="invoice_payment_state" invisible="1"/>
+                                    <field name="is_matched" invisible="1"/>
+                                </tree>
+                            </field>
+                        </div>
+                    </div>
+
+                    <!-- Unmatched & duplicate lines summary -->
+                    <separator string="Additional Information" attrs="{'invisible': [('xlsx_imported', '=', False)]}"/>
+                    <div attrs="{'invisible': [('xlsx_imported', '=', False)]}" class="sapress-additional-info">
+                        <notebook class="sapress-notebook">
+                            <page string="Unmatched XLSX Lines (No Matching Sale)">
+                                <div class="sapress-full-width-table">
+                                    <!-- Use dedicated unmatched_line_ids field -->
+                                    <field name="unmatched_line_ids" readonly="1" nolabel="1" widget="one2many_list" options="{'no_create': True}">
+                                        <tree string="Unmatched XLSX Lines" create="0" delete="0" edit="0" default_order="reference_externe asc">
+                                            <field name="reference_externe" string="Référence externe" optional="show"/>
+                                            <field name="client_final" string="Client" optional="show"/>
+                                            <field name="date" string="Date" optional="show"/>
+                                            <field name="montant_a_retourner" string="Montant à retourner" optional="show"/>
+                                        </tree>
+                                    </field>
+                                </div>
+                            </page>
+                            <page string="Duplicated Référence externe in XLSX">
+                                <div class="sapress-full-width-table">
+                                    <!-- Use dedicated duplicate_line_ids field -->
+                                    <field name="duplicate_line_ids" readonly="1" nolabel="1" widget="one2many_list" options="{'no_create': True}">
+                                        <tree string="Duplicate XLSX Lines" create="0" delete="0" edit="0" default_order="reference_externe asc">
+                                            <field name="reference_externe" string="Référence externe" optional="show"/>
+                                            <field name="client_final" string="Client" optional="show"/>
+                                            <field name="date" string="Date" optional="show"/>
+                                            <field name="montant_a_retourner" string="Montant à retourner" optional="show"/>
+                                        </tree>
+                                    </field>
+                                </div>
+                            </page>
+                        </notebook>
+                    </div>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Form view for sapress.bon.line - show comparison for matched lines -->
+    <record id="view_sapress_bon_line_form" model="ir.ui.view">
+        <field name="name">sapress.bon.line.form</field>
+        <field name="model">sapress.bon.line</field>
+        <field name="arch" type="xml">
+            <form string="Détails de la Ligne XLSX" chatter_position="side">
+                <field name="is_matched" invisible="1"/>
+                <field name="matching_sale_order_id" invisible="1"/>
+                <field name="matching_invoice_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="invoice_payment_state" invisible="1"/>
+                <sheet>
+                    <!-- Comparison Section for Matched Lines -->
+                    <div attrs="{'invisible': [('is_matched', '=', False)]}">
+                        <div class="alert alert-warning" role="alert" style="margin-bottom: 20px;">
+                            <field name="payment_message" nolabel="1"/>
+                        </div>
+                        
+                        <!-- Comparison Section -->
+                        <div class="row" style="margin: 20px 0; display: flex; flex-wrap: wrap;">
+                            <!-- XLSX Column -->
+                            <div class="col-6 sapress-comparison-column" style="border-right: 2px solid #dee2e6; padding-right: 20px; min-width: 0; max-width: 50%; flex: 1; word-wrap: break-word; overflow-wrap: break-word;">
+                                <h3 style="color: #007bff; margin-bottom: 15px;">
+                                    <i class="fa fa-file-excel-o"/> XLSX (Sapress)
+                                </h3>
+                                <group>
+                                    <group style="width: 100%; min-width: 0;">
+                                        <field name="reference_externe" string="Référence externe" readonly="1"/>
+                                        <field name="client_final" string="Client" readonly="1" class="sapress-client-field"/>
+                                        <field name="date" string="Date" readonly="1"/>
+                                        <field name="montant_a_retourner" string="Montant à retourner" readonly="1"/>
+                                    </group>
+                                </group>
+                            </div>
+                            
+                            <!-- Sale Order Column -->
+                            <div class="col-6 sapress-comparison-column" style="padding-left: 20px; min-width: 0; max-width: 50%; flex: 1; word-wrap: break-word; overflow-wrap: break-word;">
+                                <h3 style="color: #28a745; margin-bottom: 15px;">
+                                    <i class="fa fa-shopping-cart"/> Commande de Vente
+                                </h3>
+                                <group>
+                                    <group style="width: 100%; min-width: 0;">
+                                        <field name="sale_reference_externe" string="Référence externe" readonly="1"/>
+                                        <field name="sale_client" string="Client" readonly="1" class="sapress-client-field"/>
+                                        <field name="sale_date" string="Date" readonly="1"/>
+                                        <field name="sale_montant" string="Montant Total" readonly="1"/>
+                                    </group>
+                                </group>
+                            </div>
+                        </div>
+                        
+                        <!-- Invoice Information -->
+                        <separator string="Informations Facture"/>
+                        <group>
+                            <field name="matching_invoice_id" string="Invoice" readonly="1"/>
+                            <field name="invoice_amount" string="Invoice Amount" readonly="1"/>
+                        </group>
+                        
+                        <!-- Action Buttons -->
+                        <div style="margin: 20px 0; text-align: center;">
+                            <!-- Show 'Voir Vente' when there is a matching sale order but no invoice -->
+                            <button name="action_view_sale_order"
+                                    string="Voir Vente"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="fa-external-link"
+                                    attrs="{'invisible': ['|', ('matching_sale_order_id', '=', False), ('matching_invoice_id', '!=', False)]}"/>
+                            <!-- Hide if no invoice OR if already paid -->
+                            <button name="action_payer_bon_line"
+                                    string="Payer la Facture"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="fa-money"
+                                    attrs="{'invisible': ['|', ('matching_invoice_id', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
+                            <!-- Hide reconcile if no invoice OR invoice is already paid -->
+                            <button name="action_reconcilier_bon_line"
+                                    string="Réconcilier"
+                                    type="object"
+                                    class="btn-secondary"
+                                    icon="fa-check-circle"
+                                    style="margin-left: 10px;"
+                                    attrs="{'invisible': ['|', ('matching_invoice_id', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
+                        </div>
+                        
+                        <!-- Match Status -->
+                        <div class="alert alert-info" role="alert" style="margin-top: 20px;">
+                            <strong><i class="fa fa-info-circle"/> Statut de correspondance:</strong>
+                            <span attrs="{'invisible': [('references_match', '=', False)]}">
+                                <i class="fa fa-check-circle" style="color: green;"/> Les références correspondent
+                            </span>
+                            <span attrs="{'invisible': [('references_match', '=', True)]}">
+                                <i class="fa fa-exclamation-triangle" style="color: orange;"/> Les références ne correspondent pas
+                            </span>
+                            <field name="references_match" invisible="1"/>
+                        </div>
+                        
+                        <!-- XLSX Line Details Section -->
+                        <separator string="Détails complets de la ligne XLSX"/>
+                        <group>
+                            <group string="Déclaration &amp; Expédition">
+                                <field name="numero_declaration" string="Numéro déclaration" readonly="1"/>
+                                <field name="code_expediteur" string="Code expéditeur" readonly="1"/>
+                                <field name="expediteur" string="Expéditeur" readonly="1"/>
+                                <field name="ville_expediteur" string="Ville Expéditeur" readonly="1"/>
+                                <field name="destination" string="Destination" readonly="1"/>
+                            </group>
+                            <group string="Colis &amp; Valeur">
+                                <field name="gabarit" string="GABARIT" readonly="1"/>
+                                <field name="nombre_colis" string="Nombre de colis" readonly="1"/>
+                                <field name="valeur_declaree" string="Valeur déclarée" readonly="1"/>
+                                <field name="poids_kg" string="Poids (KG)" readonly="1"/>
+                                <field name="retour_fonds_oui_non" string="Retour de fonds (Oui / Non)" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Statut &amp; État">
+                                <field name="statut" string="STATUT" readonly="1"/>
+                                <field name="etat_envoi_retour" string="ETAT ENVOI / RETOUR" readonly="1"/>
+                                <field name="etape" string="Etape" readonly="1"/>
+                                <field name="date_traitement" string="Date traitement" readonly="1"/>
+                            </group>
+                            <group string="Coûts &amp; Frais">
+                                <field name="cout_livraison" string="Coût livraison" readonly="1"/>
+                                <field name="retour_de_fonds" string="Retour de fonds" readonly="1"/>
+                                <field name="assurance" string="Assurance" readonly="1"/>
+                                <field name="frais_preparation" string="Frais de préparation" readonly="1"/>
+                                <field name="frais_ramassage" string="Frais de ramassage" readonly="1"/>
+                                <field name="facturation_slm" string="Facturation SLM" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Autres Informations">
+                                <field name="virement" string="Virement" readonly="1"/>
+                                <field name="demande" string="Demande" readonly="1"/>
+                            </group>
+                        </group>
+                    </div>
+                    
+                    <!-- Normal form for unmatched lines -->
+                    <div attrs="{'invisible': [('is_matched', '=', True)]}">
+                        <group>
+                            <group>
+                                <field name="bon_id" readonly="1"/>
+                                <field name="reference_externe"/>
+                                <field name="date"/>
+                                <field name="numero_declaration"/>
+                                <field name="code_expediteur"/>
+                                <field name="expediteur"/>
+                                <field name="ville_expediteur"/>
+                                <field name="client_final"/>
+                                <field name="destination"/>
+                                <field name="gabarit"/>
+                                <field name="nombre_colis"/>
+                                <field name="valeur_declaree"/>
+                                <field name="poids_kg"/>
+                                <field name="retour_fonds_oui_non"/>
+                                <field name="montant_a_retourner"/>
+                                <field name="statut"/>
+                                <field name="etat_envoi_retour"/>
+                                <field name="etape"/>
+                                <field name="cout_livraison"/>
+                                <field name="retour_de_fonds"/>
+                                <field name="assurance"/>
+                                <field name="frais_preparation"/>
+                                <field name="frais_ramassage"/>
+                                <field name="facturation_slm"/>
+                                <field name="date_traitement"/>
+                                <field name="virement"/>
+                                <field name="demande"/>
+                            </group>
+                            <group>
+                                <field name="is_duplicate" readonly="1"/>
+                            </group>
+                        </group>
+                    </div>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action for sapress.bon.line -->
+    <record id="action_sapress_bon_line" model="ir.actions.act_window">
+        <field name="name">Lignes XLSX Importées</field>
+        <field name="res_model">sapress.bon.line</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- Custom tree view for sale orders (to avoid cached view issues) -->
+    <record id="view_sale_order_tree_sapress" model="ir.ui.view">
+        <field name="name">sale.order.tree.sapress</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <tree string="Sales Orders" default_order="reference_externe asc">
+                <field name="name" string="Order Number"/>
+                <field name="reference_externe" string="Référence externe"/>
+                <field name="partner_id" string="Client"/>
+                <field name="date_order" string="Date"/>
+                <field name="amount_total" string="Total"/>
+                <field name="is_invoice_paid" invisible="1"/>
+            </tree>
+        </field>
+    </record>
+
+</odoo>

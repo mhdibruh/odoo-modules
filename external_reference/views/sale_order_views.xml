@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_form_external_reference" model="ir.ui.view">
+        <field name="name">sale.order.form.external.reference</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <!-- Place Référence Externe at the top of order_details group;
+                 if quotation template field exists from another module, it will usually be here visually -->
+            <xpath expr="//group[@name='order_details']" position="inside">
+                <field name="reference_externe" placeholder="Référence Externe"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_search_external_reference" model="ir.ui.view">
+        <field name="name">sale.order.search.external.reference</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="reference_externe" string="Référence Externe"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

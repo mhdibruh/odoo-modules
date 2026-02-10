@@ -22,7 +22,11 @@
     "data": [
         "security/ir.model.access.csv",
         "data/ir_sequence_data.xml",
+        "data/inter_warehouse_cron.xml",
         "views/inter_warehouse_transfer_views.xml",
+    ],
+    "images": [
+        "static/src/image.png",
     ],
     "assets": {
         "web.assets_backend": [
@@ -31,6 +35,6 @@
     ],
     },
     "installable": True,
-    "application": True,
+    "application": True, 
     "auto_install": False,
 }

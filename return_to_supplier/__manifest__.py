@@ -1,20 +1,20 @@
 # -*- coding: utf-8 -*-
 {
-    "name": "Return To Supplier",
+    "name": "Retour Fournisseur",
     "app_version": "2.0.0.0.0",
     "version": "16.0.0.0.0",
     "category": "Inventory",
-    "summary": "Manage returns to suppliers with lot/serial traceability",
+    "summary": "Gérer les retours fournisseurs avec traçabilité lot/série",
     "description": """
-        Return to Supplier Module
+        Module Retour Fournisseur
         =========================
         
-        This module allows you to manage returns to suppliers with:
-        * Full traceability by lot/serial number
-        * Automatic validation rules
-        * Integration with Purchase, Stock, and Accounting
-        * Support for refunds, exchanges, and repairs
-        * Complete workflow management
+        Ce module vous permet de gérer les retours fournisseurs avec :
+        * Traçabilité complète par lot/numéro de série
+        * Règles de validation automatiques
+        * Intégration avec Achat, Stock et Comptabilité
+        * Support pour avoirs, échanges et réparations
+        * Gestion complète du workflow
     """,
     "author": "mhd",
     "license": "LGPL-3",

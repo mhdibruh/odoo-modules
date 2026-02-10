@@ -61,5 +61,8 @@
                 </form>
             </field>
         </record>
+
+        <!-- Extend product.label.layout wizard to show ZPL/PDF output choice
+             only when our custom 5x2.5cm ZPL format is selected. -->
     </data>
 </odoo>

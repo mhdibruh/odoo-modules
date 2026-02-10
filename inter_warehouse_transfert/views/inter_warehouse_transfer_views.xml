@@ -108,7 +108,6 @@
         </field>
     </record>
 
-
     <!-- Liste des transferts -->
     <record id="view_inter_warehouse_transfer_tree" model="ir.ui.view">
         <field name="name">inter.warehouse.transfer.tree</field>
@@ -122,7 +121,9 @@
                 <field name="name" string="Référence"/>
                 <field name="warehouse_id" string="Entrepôt source"/>
                 <field name="route_id" string="Route"/>
-                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement" optional="hide"/>
+                <!-- Only managers can see supplier warehouse to avoid AccessError with strict warehouse access rules -->
+                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement" optional="hide"
+                       groups="stock.group_stock_manager"/>
                 <field name="state" widget="badge" 
                        decoration-info="state == 'confirmed'"
                        decoration-warning="state == 'in_transit'"
@@ -140,8 +141,8 @@
         <field name="name">inter.warehouse.transfer.form</field>
         <field name="model">inter.warehouse.transfer</field>
         <field name="arch" type="xml">
-            <form string="Transfert inter-entrepôts">
-                <header>
+           <form string="Transfert inter-entrepôts" chatter_position="side">
+            <header>
                     <button name="action_confirm" string="Confirmer" type="object" 
                             class="oe_highlight" 
                             attrs="{'invisible': [('state', '!=', 'draft')]}"/>
@@ -183,7 +184,8 @@
                             <field name="dest_warehouse_id" readonly="1"
                                    attrs="{'invisible': [('dest_warehouse_id', '=', False)]}"
                                    options="{'no_create': True, 'no_open': True}"
-                                   string="Entrepôt de réapprovisionnement"/>
+                                   string="Entrepôt de réapprovisionnement"
+                                   groups="stock.group_stock_manager"/>
                         </group>
                         <group>
                             <field name="date" attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}"/>
@@ -199,7 +201,7 @@
                     <notebook>
                         <page string="Produits" name="products">
                             <field name="transfer_line_ids" nolabel="1" context="{'default_transfer_id': id}"
-                                   attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}">
+                                   attrs="{'readonly': [('state', 'in', ['confirmed', 'in_transit', 'done', 'cancel'])]}">
                                 <tree string="Lignes de transfert" editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="transfer_id" invisible="1"/>
@@ -219,7 +221,11 @@
                         </page>
                     </notebook>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -233,7 +239,8 @@
                 <field name="name" string="Référence"/>
                 <field name="warehouse_id" string="Entrepôt source"/>
                 <field name="route_id" string="Route"/>
-                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement"/>
+                <field name="dest_warehouse_id" string="Entrepôt de réapprovisionnement"
+                       groups="stock.group_stock_manager"/>
                 <field name="user_id" string="Responsable"/>
                 <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="En attente" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
@@ -248,7 +255,8 @@
                     <filter string="Route" name="group_route" 
                             context="{'group_by': 'route_id'}"/>
                     <filter string="Entrepôt de réapprovisionnement" name="group_dest_warehouse" 
-                            context="{'group_by': 'dest_warehouse_id'}"/>
+                            context="{'group_by': 'dest_warehouse_id'}"
+                            groups="stock.group_stock_manager"/>
                     <filter string="Statut" name="group_state" 
                             context="{'group_by': 'state'}"/>
                     <filter string="Responsable" name="group_user" 
@@ -310,6 +318,44 @@
         </field>
     </record>
 
+    <!-- Configuration wizard action -->
+    <record id="action_inter_warehouse_confirm_config_wizard" model="ir.actions.act_window">
+        <field name="name">Configuration délais de confirmation</field>
+        <field name="res_model">inter.warehouse.confirm.config.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Nice form for configuration wizard -->
+    <record id="view_inter_warehouse_confirm_config_wizard_form" model="ir.ui.view">
+        <field name="name">inter.warehouse.confirm.config.wizard.form</field>
+        <field name="model">inter.warehouse.confirm.config.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Configuration des délais de confirmation IWT">
+                <sheet>
+                    <group string="Paramètres par entrepôt">
+                        <field name="line_ids">
+                            <tree editable="bottom" create="0">
+                                <field name="warehouse_id" options="{'no_create': True}"/>
+                                <field name="auto_confirm_delay_hours" widget="float_time"/>
+                            </tree>
+                        </field>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Appliquer"
+                            type="object"
+                            name="action_apply"
+                            class="btn-primary"/>
+                    <button string="Annuler"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
     <!-- Menu Structure -->
     <menuitem id="menu_inter_warehouse_transfer_root"
               name="Transferts internes"
@@ -338,4 +384,10 @@
               sequence="30"
               groups="base.group_user"/>
 
+    <menuitem id="menu_inter_warehouse_transfer_config"
+              name="Configuration"
+              parent="menu_inter_warehouse_transfer_root"
+              action="action_inter_warehouse_confirm_config_wizard"
+              sequence="40"
+              groups="base.group_user"/>
 </odoo>

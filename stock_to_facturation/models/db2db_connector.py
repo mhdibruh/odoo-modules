@@ -723,7 +723,7 @@ class DB2DBRPCConnector:
                 product_id = results[0]["id"]
                 _logger.info("Product found by name: %s -> ID %s", product_data["name"], product_id)
 
-        # Strategy 4: Create product
+        # Strategy 4: Create product (deep copy of main fields)
         if not product_id:
             create_vals = {
                 "name": product_data.get("name", "Unknown Product"),
@@ -733,17 +733,26 @@ class DB2DBRPCConnector:
             }
             # Add optional fields
             optional_fields = [
-                "barcode", "default_code", "list_price", "standard_price",
-                "uom_id", "uom_po_id", "description_purchase"
+                "barcode",
+                "default_code",
+                "list_price",
+                "standard_price",
+                "uom_id",
+                "uom_po_id",
+                "description",
+                "description_purchase",
+                "description_sale",
             ]
             for field in optional_fields:
                 if product_data.get(field):
                     create_vals[field] = product_data[field]
             
             # Handle taxes - need to find/create in target DB
-            if product_data.get("supplier_taxes_ids"):
+            # Product-level supplier taxes are passed as list of tax dicts
+            supplier_taxes = product_data.get("supplier_taxes") or []
+            if supplier_taxes:
                 tax_ids = []
-                for tax_data in product_data["supplier_taxes_ids"]:
+                for tax_data in supplier_taxes:
                     tax_id = self.find_or_create_tax(tax_data, company_id)
                     if tax_id:
                         tax_ids.append(tax_id)

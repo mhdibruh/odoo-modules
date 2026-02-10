@@ -32,4 +32,3 @@ registry.category("views").add("warehouse_transfer_kanban", {
     ...kanbanView,
     Controller: WarehouseTransferKanbanController,
 });
-

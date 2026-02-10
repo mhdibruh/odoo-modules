@@ -42,6 +42,8 @@
                     <group string="Options" name="options">
                         <field name="keep_partner_ref_empty" 
                                help="If checked, the Partner Reference field in the created PO will be empty"/>
+                        <field name="price_is_ttc" 
+                               help="If checked, source prices are considered TTC (tax included) and will be converted to HT in the target PO using the line taxes."/>
                     </group>
                     
                     <!-- Hidden state field for conditional display -->

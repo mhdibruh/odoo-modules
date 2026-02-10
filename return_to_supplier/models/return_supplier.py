@@ -6,28 +6,28 @@ from odoo.exceptions import ValidationError, UserError
 
 class ReturnSupplier(models.Model):
     _name = 'return.supplier'
-    _description = 'Return to Supplier'
+    _description = 'Retour Fournisseur'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date_return desc, name desc'
 
     name = fields.Char(
-        string='Reference',
+        string='Référence',
         required=True,
         readonly=True,
         copy=False,
-        default=lambda self: _('New'),
+        default=lambda self: _('Nouveau'),
         tracking=True
     )
     partner_id = fields.Many2one(
         'res.partner',
-        string='Supplier',
+        string='Fournisseur',
         required=True,
         domain=[('supplier_rank', '>', 0)],
         tracking=True,
         states={'sent': [('readonly', True)], 'in_progress': [('readonly', True)], 'done': [('readonly', True)]}
     )
     date_return = fields.Date(
-        string='Return Date',
+        string='Date de Retour',
         required=True,
         default=fields.Date.context_today,
         tracking=True,
@@ -35,31 +35,33 @@ class ReturnSupplier(models.Model):
     )
     partner_address_id = fields.Many2one(
         'res.partner',
-        string='Supplier Address',
+        string='Adresse Fournisseur',
         domain="[('parent_id', '=', partner_id), ('type', '=', 'contact')]",
-        help="Address where the products will be returned",
+        help="Adresse où les produits seront retournés",
         states={'sent': [('readonly', True)], 'in_progress': [('readonly', True)], 'done': [('readonly', True)]}
     )
     partner_phone = fields.Char(
         related='partner_id.phone',
-        string='Phone',
-        readonly=True
+        string='Téléphone',
+        readonly=True,
+        tracking=False
     )
     partner_email = fields.Char(
         related='partner_id.email',
         string='Email',
-        readonly=True
+        readonly=True,
+        tracking=False
     )
     state = fields.Selection(
         [
-            ('draft', 'Draft'),
-            ('confirmed', 'Confirmed'),
-            ('sent', 'Sent to Supplier'),
-            ('in_progress', 'In Progress'),
-            ('done', 'Closed'),
-            ('cancel', 'Cancelled')
+            ('draft', 'Brouillon'),
+            ('confirmed', 'Confirmé'),
+            ('sent', 'Envoyé au Fournisseur'),
+            ('in_progress', 'En Cours'),
+            ('done', 'Clôturé'),
+            ('cancel', 'Annulé')
         ],
-        string='Status',
+        string='État',
         default='draft',
         required=True,
         tracking=True
@@ -67,52 +69,66 @@ class ReturnSupplier(models.Model):
     return_line_ids = fields.One2many(
         'return.supplier.line',
         'return_id',
-        string='Return Lines',
+        string='Lignes de Retour',
         copy=True,
         states={'sent': [('readonly', True)], 'in_progress': [('readonly', True)], 'done': [('readonly', True)]}
     )
     picking_id = fields.Many2one(
         'stock.picking',
-        string='Delivery Order',
+        string='Bon de Livraison',
         readonly=True,
         copy=False,
-        help="Delivery order created when the return is sent"
+        help="Bon de livraison créé lors de l'envoi du retour"
     )
     vendor_bill_id = fields.Many2one(
         'account.move',
-        string='Vendor Credit Note',
+        string='Avoir Fournisseur',
         readonly=True,
         copy=False,
         domain=[('move_type', '=', 'in_refund')],
-        help="Vendor credit note created for refunds"
+        help="Avoir fournisseur créé pour les remboursements"
     )
     exchange_receipt_ids = fields.Many2many(
         'stock.picking',
-        string='Exchange Receipts',
+        string='Bons de Réception Échange',
         compute='_compute_exchange_receipt_ids',
         store=False,
-        help="Exchange receipts created for exchange returns"
+        help="Bons de réception créés pour les retours en échange"
     )
     exchange_receipt_id = fields.Many2one(
         'stock.picking',
-        string='Exchange Receipt',
+        string='Bon de Réception Échange',
         compute='_compute_exchange_receipt_id',
         store=False,
-        help="First exchange receipt (for button link)"
+        help="Premier bon de réception échange (pour lien bouton)"
+    )
+    return_receipt_ids = fields.Many2many(
+        'stock.picking',
+        string='Bons de Retour',
+        compute='_compute_return_receipt_ids',
+        store=False,
+        help="Bons de retour créés pour les retours mauvaise utilisation/réparation"
+    )
+    return_receipt_id = fields.Many2one(
+        'stock.picking',
+        string='Bon de Retour',
+        compute='_compute_return_receipt_id',
+        store=False,
+        help="Premier bon de retour (pour lien bouton)"
     )
     note = fields.Text(
-        string='Internal Notes',
+        string='Notes Internes',
         states={'sent': [('readonly', True)], 'in_progress': [('readonly', True)], 'done': [('readonly', True)]}
     )
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
+        string='Société',
         required=True,
         readonly=True,
         default=lambda self: self.env.company
     )
     line_count = fields.Integer(
-        string='Lines Count',
+        string='Nombre de Lignes',
         compute='_compute_line_count',
         store=False
     )
@@ -121,7 +137,7 @@ class ReturnSupplier(models.Model):
         'return_supplier_central_transfer_rel',
         'return_id',
         'picking_id',
-        string='Central SAV Transfers',
+        string='Transferts SAV Central',
         readonly=True,
         help="Bons de transfert internes créés pour regrouper les produits vers le SAV central."
     )
@@ -130,37 +146,37 @@ class ReturnSupplier(models.Model):
         'return_supplier_transfer_picking_rel',
         'return_id',
         'picking_id',
-        string='Transfer Pickings',
+        string='Bons de Transfert',
         readonly=True,
         help="Tous les bons de transfert (livraisons) créés pour ce retour."
     )
     has_refund_lines = fields.Boolean(
-        string='Has Refund Lines',
+        string='A des Lignes Avoir',
         compute='_compute_has_lines',
         store=False
     )
     has_exchange_lines = fields.Boolean(
-        string='Has Exchange Lines',
+        string='A des Lignes Échange',
         compute='_compute_has_lines',
         store=False
     )
     has_return_lines = fields.Boolean(
-        string='Has Return Lines',
+        string='A des Lignes Retour',
         compute='_compute_has_lines',
         store=False
     )
 
     @api.depends('return_line_ids')
     def _compute_line_count(self):
-        """Compute line count"""
+        """Calcule le nombre de lignes"""
         for record in self:
             record.line_count = len(record.return_line_ids)
 
     @api.depends('return_line_ids.exchange_receipt_id', 'return_line_ids.refused_receipt_id')
     def _compute_exchange_receipt_ids(self):
-        """Compute all receipt pickings (exchange + refused) from lines"""
+        """Calcule tous les bons de réception (échange + refusé) depuis les lignes"""
         for record in self:
-            # Collect both exchange and refused receipt pickings, avoid duplicates
+            # Collecte les bons de réception échange et refusé, évite les doublons
             lines = record.return_line_ids
             exchange_ids = lines.filtered('exchange_receipt_id').mapped('exchange_receipt_id').ids
             refused_ids = lines.filtered('refused_receipt_id').mapped('refused_receipt_id').ids
@@ -169,10 +185,10 @@ class ReturnSupplier(models.Model):
     
     @api.depends('return_line_ids.exchange_receipt_id', 'return_line_ids.refused_receipt_id')
     def _compute_exchange_receipt_id(self):
-        """Compute first receipt (exchange or refused) for button link"""
+        """Calcule le premier bon de réception (échange ou refusé) pour lien bouton"""
         for record in self:
             lines = record.return_line_ids
-            # Prefer an exchange receipt if it exists, otherwise take a refused receipt
+            # Préfère un bon de réception échange s'il existe, sinon prend un refusé
             receipt_line = lines.filtered('exchange_receipt_id')[:1]
             if not receipt_line:
                 receipt_line = lines.filtered('refused_receipt_id')[:1]
@@ -182,11 +198,35 @@ class ReturnSupplier(models.Model):
                 else (receipt_line.refused_receipt_id.id if receipt_line else False)
             )
 
-    @api.depends('return_line_ids.state', 'return_line_ids.return_type', 'return_line_ids.vendor_bill_line_id', 'return_line_ids.exchange_receipt_id', 'return_line_ids.stock_move_id')
+    @api.depends('return_line_ids.stock_move_id')
+    def _compute_return_receipt_ids(self):
+        """Calcule tous les bons de retour depuis les lignes avec stock_move_id"""
+        for record in self:
+            lines = record.return_line_ids.filtered('stock_move_id')
+            # Récupère les pickings depuis les mouvements de stock (stock_move_id.picking_id)
+            picking_ids = lines.mapped('stock_move_id.picking_id').ids
+            # Supprime les doublons
+            picking_ids = list({pid for pid in picking_ids if pid})
+            record.return_receipt_ids = [(6, 0, picking_ids)]
+    
+    @api.depends('return_line_ids.stock_move_id')
+    def _compute_return_receipt_id(self):
+        """Calcule le premier bon de retour pour lien bouton"""
+        for record in self:
+            lines = record.return_line_ids.filtered('stock_move_id')
+            if lines:
+                # Récupère le premier picking depuis le mouvement de stock de la première ligne
+                first_move = lines[0].stock_move_id
+                record.return_receipt_id = first_move.picking_id.id if first_move and first_move.picking_id else False
+            else:
+                record.return_receipt_id = False
+
+    @api.depends('return_line_ids.state', 'return_line_ids.return_type', 'return_line_ids.vendor_bill_line_id', 'return_line_ids.exchange_receipt_id', 'return_line_ids.refused_receipt_id', 'return_line_ids.stock_move_id')
     def _compute_has_lines(self):
-        """Compute flags for button visibility - OPTIMIZED: single iteration"""
+        """Calcule les drapeaux pour la visibilité des boutons - OPTIMISÉ : itération unique"""
         for record in self:
             validated_lines = record.return_line_ids.filtered(lambda l: l.state == 'validated')
+            refused_lines = record.return_line_ids.filtered(lambda l: l.state == 'refused')
             
             # Single iteration instead of multiple any() calls
             has_refund = has_exchange = has_return = False
@@ -202,24 +242,31 @@ class ReturnSupplier(models.Model):
                 if has_refund and has_exchange and has_return:
                     break
             
+            # Vérifie aussi les lignes refusées pour le bouton "Créer Bon de Réception"
+            if not has_exchange:
+                for line in refused_lines:
+                    if not line.refused_receipt_id:
+                        has_exchange = True
+                        break
+            
             record.has_refund_lines = has_refund
             record.has_exchange_lines = has_exchange
             record.has_return_lines = has_return
 
     @api.model
     def create(self, vals):
-        if vals.get('name', _('New')) == _('New'):
-            vals['name'] = self.env['ir.sequence'].next_by_code('return.supplier') or _('New')
+        if vals.get('name', _('Nouveau')) == _('Nouveau'):
+            vals['name'] = self.env['ir.sequence'].next_by_code('return.supplier') or _('Nouveau')
         return super(ReturnSupplier, self).create(vals)
 
     def write(self, vals):
-        """Prevent modifications when state is sent or beyond (except state changes and system fields)"""
-        # Skip check if called from system (e.g., picking validation)
+        """Empêche les modifications lorsque l'état est envoyé ou au-delà (sauf changements d'état et champs système)"""
+        # Ignore la vérification si appelé depuis le système (ex: validation picking)
         if self.env.context.get('skip_readonly_check'):
             return super(ReturnSupplier, self).write(vals)
         
-        # Fields that are always allowed to be modified (system/workflow fields)
-        # Note: return_line_ids is allowed here because line-level restrictions are enforced in return.supplier.line
+        # Champs toujours autorisés à être modifiés (champs système/workflow)
+        # Note: return_line_ids est autorisé ici car les restrictions au niveau ligne sont appliquées dans return.supplier.line
         allowed_fields = {
             'state', 'picking_id', 'vendor_bill_id', 'transfer_picking_ids',
             'central_transfer_picking_ids', 'return_line_ids',
@@ -228,7 +275,7 @@ class ReturnSupplier(models.Model):
         
         for record in self:
             if record.state in ['sent', 'in_progress', 'done']:
-                # Check if any non-allowed field is being modified
+                # Vérifie si un champ non autorisé est modifié
                 modified_fields = set(vals.keys()) - allowed_fields
                 if modified_fields:
                     raise UserError(_(
@@ -238,20 +285,11 @@ class ReturnSupplier(models.Model):
         
         return super(ReturnSupplier, self).write(vals)
 
-    def action_validate(self):
-        """Validate the return order - prepare it for sending"""
-        self.ensure_one()
-        if not self.return_line_ids:
-            raise UserError(_('Veuillez ajouter au moins une ligne de produit.'))
-        
-        # State remains draft - ready to be sent
-        return True
-
     def action_confirm(self):
-        """Confirm the return order - create internal transfers to central SAV if in central mode.
+        """Confirme le bon de retour - crée les transferts internes vers le SAV central si en mode central.
         
-        This step is required before sending to supplier when using 'central' routing mode.
-        In 'direct' mode, this step just validates and moves to confirmed state.
+        Cette étape est requise avant l'envoi au fournisseur lors de l'utilisation du mode de routage 'central'.
+        En mode 'direct', cette étape valide simplement et passe à l'état confirmé.
         """
         self.ensure_one()
         if self.state != 'draft':
@@ -287,8 +325,8 @@ class ReturnSupplier(models.Model):
         return True
 
     def action_send(self):
-        """Send the return - create Bon de Transfert (SAV → Fournisseur) and set state to SENT
-        SENT means the product is sent (out of SAV stock to supplier)
+        """Envoie le retour - crée le Bon de Transfert (SAV → Fournisseur) et définit l'état à ENVOYÉ
+        ENVOYÉ signifie que le produit est envoyé (sorti du stock SAV vers le fournisseur)
         """
         self.ensure_one()
         if self.state not in ['confirmed']:
@@ -322,8 +360,8 @@ class ReturnSupplier(models.Model):
         return True
 
     def action_set_in_progress(self):
-        """Set state to IN_PROGRESS - product has arrived at supplier and is being diagnosed
-        IN_PROGRESS means the product is at the supplier and gets diagnosed
+        """Définit l'état à EN COURS - le produit est arrivé chez le fournisseur et est en cours de diagnostic
+        EN COURS signifie que le produit est chez le fournisseur et est diagnostiqué
         """
         self.ensure_one()
         if self.state != 'sent':
@@ -336,7 +374,7 @@ class ReturnSupplier(models.Model):
         }
 
     def _get_route_config(self):
-        """Get global routing configuration from system parameters"""
+        """Récupère la configuration de routage globale depuis les paramètres système"""
         route_mode = self.env['ir.config_parameter'].sudo().get_param('return_to_supplier.route_mode', 'direct')
         central_sav_location_id = self.env['ir.config_parameter'].sudo().get_param('return_to_supplier.central_sav_location_id', False)
         supplier_picking_type_id = self.env['ir.config_parameter'].sudo().get_param('return_to_supplier.supplier_picking_type_id', False)
@@ -348,10 +386,10 @@ class ReturnSupplier(models.Model):
         }
 
     def _refresh_lines_location_from_stock(self):
-        """Refresh each line's location_id based on current stock.quant for its lot.
+        """Actualise le location_id de chaque ligne basé sur le stock.quant actuel pour son lot.
 
-        This is important especially when using the central SAV routing:
-        - internal transfer pickings move the stock, then sending will pick from the real last location.
+        C'est important surtout lors de l'utilisation du routage SAV central :
+        - les pickings de transfert interne déplacent le stock, puis l'envoi récupérera depuis le vrai dernier emplacement.
         """
         StockQuant = self.env['stock.quant']
         config = self._get_route_config()
@@ -380,10 +418,10 @@ class ReturnSupplier(models.Model):
                 line.location_id = quant_to_use.location_id.id
 
     def action_refresh_locations(self):
-        """Button action to refresh line locations from actual stock.quant data.
+        """Action bouton pour actualiser les emplacements des lignes depuis les données stock.quant réelles.
         
-        Call this after validating the internal transfers to update the locations
-        on the return lines to reflect the actual stock positions.
+        Appelez ceci après validation des transferts internes pour mettre à jour les emplacements
+        sur les lignes de retour pour refléter les positions réelles du stock.
         """
         self.ensure_one()
         self._refresh_lines_location_from_stock()
@@ -392,32 +430,8 @@ class ReturnSupplier(models.Model):
             'tag': 'reload',
         }
 
-    def _get_transit_location(self):
-        """Get or create a transit location for two-step delivery to supplier"""
-        # First try to find existing transit location
-        transit_location = self.env['stock.location'].search([
-            ('usage', '=', 'transit'),
-            ('company_id', 'in', [self.company_id.id, False])
-        ], limit=1)
-        
-        if not transit_location:
-            # Try default Odoo transit location
-            transit_location = self.env.ref('stock.stock_location_inter_wh', raise_if_not_found=False)
-        
-        if not transit_location:
-            # Create a transit location if none exists
-            parent_location = self.env.ref('stock.stock_location_locations', raise_if_not_found=False)
-            transit_location = self.env['stock.location'].create({
-                'name': 'Transit Fournisseur',
-                'usage': 'transit',
-                'location_id': parent_location.id if parent_location else False,
-                'company_id': False,  # Transit locations are often shared
-            })
-        
-        return transit_location
-
     def _create_delivery_order(self):
-        """Create a direct delivery order from source location to supplier (single step)."""
+        """Crée un bon de livraison direct depuis l'emplacement source vers le fournisseur (étape unique)."""
         self.ensure_one()
 
         # Find outgoing picking type (delivery to supplier) - use configured one if set
@@ -541,7 +555,7 @@ class ReturnSupplier(models.Model):
         return all_pickings and all_pickings[0] or False
 
     def _apply_route_configuration(self):
-        """Apply routing configuration for products before sending to supplier.
+        """Applique la configuration de routage pour les produits avant l'envoi au fournisseur.
 
         - Mode 'central': crée des bons de transfert internes depuis chaque emplacement SAV vers le SAV central,
           puis met à jour l'emplacement des lignes vers le SAV central.
@@ -690,13 +704,19 @@ class ReturnSupplier(models.Model):
             if central_pickings:
                 record.central_transfer_picking_ids = [(6, 0, central_pickings.ids)]
 
+                # Log dans le chatter du bon de retour
+                picking_names = ', '.join(central_pickings.mapped('name'))
+                record.message_post(
+                    body=_("Transferts internes vers le SAV central créés : <b>%s</b>.") % picking_names
+                )
+
     def action_cancel(self):
-        """Cancel the return"""
+        """Annule le retour"""
         self.write({'state': 'cancel'})
         return True
 
     def action_done(self):
-        """Close the return"""
+        """Clôture le retour"""
         self.ensure_one()
         # Check if all lines are processed
         unprocessed_lines = self.return_line_ids.filtered(
@@ -720,12 +740,12 @@ class ReturnSupplier(models.Model):
         return True
 
     def action_reset_to_draft(self):
-        """Reset to draft"""
+        """Réinitialise à brouillon"""
         self.write({'state': 'draft'})
         return True
 
     def action_validate_all_lines(self):
-        """Validate all pending lines - can only be done after return order is sent (in_progress)"""
+        """Valide toutes les lignes en attente - peut uniquement être fait après l'envoi du bon de retour (en cours)"""
         self.ensure_one()
         
         # Check that return order has been sent (in_progress) - supplier has received and examined the products
@@ -758,7 +778,7 @@ class ReturnSupplier(models.Model):
         }
 
     def action_create_refunds(self):
-        """Create a single vendor credit note (Avoir) for all validated lines with return_type = 'refund'"""
+        """Crée un seul avoir fournisseur pour toutes les lignes validées avec return_type = 'refund'"""
         self.ensure_one()
         
         if self.state != 'in_progress':
@@ -834,12 +854,17 @@ class ReturnSupplier(models.Model):
         for line in refund_lines:
             line.vendor_bill_line_id = line_updates[line.id]
         
-        # Link the move to return order
+        # Lier l'avoir au bon de retour
         if not self.vendor_bill_id:
             self.write({'vendor_bill_id': move.id})
         
-        # Validate the move (Odoo 16 will automatically recalculate totals)
+        # Valider l'avoir (Odoo 16 recalcule automatiquement les totaux)
         move.action_post()
+
+        # Log dans le chatter du bon de retour
+        self.message_post(
+            body=_("Avoir fournisseur créé : <b>%s</b>.") % (move.name or '')
+        )
         
         return {
             'type': 'ir.actions.client',
@@ -847,7 +872,8 @@ class ReturnSupplier(models.Model):
         }
 
     def action_create_receipts(self):
-        """Create a single Bon de Réception (incoming picking) for all validated lines with return_type = 'exchange'."""
+        """Crée un seul Bon de Réception (picking entrant) pour toutes les lignes validées avec return_type = 'exchange' 
+        ou pour les lignes refusées (state = 'refused')."""
         self.ensure_one()
 
         if self.state != 'in_progress':
@@ -859,9 +885,18 @@ class ReturnSupplier(models.Model):
             and l.return_type == 'exchange'
             and not l.exchange_receipt_id
         )
+        
+        # Get refused lines with no refused_receipt_id yet
+        refused_lines = self.return_line_ids.filtered(
+            lambda l: l.state == 'refused'
+            and not l.refused_receipt_id
+        )
+        
+        # Combine both types of lines
+        all_lines = exchange_lines | refused_lines
 
-        if not exchange_lines:
-            raise UserError(_('Aucune ligne validée avec type de retour "Rechange" à traiter.'))
+        if not all_lines:
+            raise UserError(_('Aucune ligne validée avec type de retour "Rechange" ou ligne refusée à traiter.'))
 
         # Find incoming picking type (Réception depuis fournisseur)
         picking_type = self.env['stock.picking.type'].search([
@@ -900,15 +935,26 @@ class ReturnSupplier(models.Model):
         if not dest_location:
             raise UserError(_('Aucun emplacement de destination configuré pour le type de prélèvement entrant.'))
 
-        # Create a single Bon de Réception for all exchange lines
+        # Create a single Bon de Réception for all lines (exchange + refused)
+        # Determine origin and note based on line types
+        if exchange_lines and refused_lines:
+            origin = _('Réception échange et refus depuis retour : %s') % self.name
+            note = _('Bon de Réception - Retour échange et refus : %s') % self.name
+        elif refused_lines:
+            origin = _('Réception refus depuis retour : %s') % self.name
+            note = _('Bon de Réception - Retour refusé : %s') % self.name
+        else:
+            origin = _('Réception échange depuis retour : %s') % self.name
+            note = _('Bon de Réception - Retour échange : %s') % self.name
+        
         receipt_picking_vals = {
             'partner_id': self.partner_id.id,
             'picking_type_id': picking_type.id,
             'location_id': supplier_location.id,
             'location_dest_id': dest_location.id,
-            'origin': _('Réception échange depuis retour : %s') % self.name,
+            'origin': origin,
             'company_id': self.company_id.id,
-            'note': _('Bon de Réception - Retour échange : %s') % self.name,
+            'note': note,
         }
 
         receipt_picking = self.env['stock.picking'].create(receipt_picking_vals)
@@ -917,22 +963,28 @@ class ReturnSupplier(models.Model):
         move_vals_list = []
         move_line_vals_list = []
 
-        for line in exchange_lines:
+        for line in all_lines:
+            # Determine move name based on line type
+            if line.state == 'refused':
+                move_name = _('Réception Refus : %s') % line.product_id.name
+            else:
+                move_name = _('Réception Échange : %s') % line.product_id.name
+                
             move_vals_list.append({
-                'name': _('Réception Échange : %s') % line.product_id.name,
+                'name': move_name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': 1.0,
                 'product_uom': line.product_id.uom_id.id,
                 'picking_id': receipt_picking.id,
                 'location_id': supplier_location.id,
                 'location_dest_id': dest_location.id,
-                'origin': _('Réception échange depuis retour : %s') % self.name,
+                'origin': origin,
                 'company_id': self.company_id.id,
             })
 
         moves = self.env['stock.move'].create(move_vals_list)
 
-        for idx, line in enumerate(exchange_lines):
+        for idx, line in enumerate(all_lines):
             move = moves[idx]
             move_line_vals_list.append({
                 'move_id': move.id,
@@ -950,8 +1002,16 @@ class ReturnSupplier(models.Model):
         self.env['stock.move.line'].create(move_line_vals_list)
 
         # Link receipt picking to lines (for navigation)
+        # Exchange lines get exchange_receipt_id, refused lines get refused_receipt_id
         for line in exchange_lines:
             line.exchange_receipt_id = receipt_picking.id
+        for line in refused_lines:
+            line.refused_receipt_id = receipt_picking.id
+
+        # Log dans le chatter du bon de retour
+        self.message_post(
+            body=_("Bon de Réception créé : <b>%s</b>.") % (receipt_picking.name or '')
+        )
 
         return {
             'type': 'ir.actions.client',
@@ -959,7 +1019,9 @@ class ReturnSupplier(models.Model):
         }
 
     def action_create_return_pickings(self):
-        """Create a single Bon de Retour (stock move) for all validated lines with return_type = 'misuse' or 'repair'"""
+        """Crée un seul Bon de Retour (picking entrant) pour toutes les lignes validées avec return_type = 'misuse' ou 'repair'.
+        Ceci crée un picking de réception depuis le fournisseur vers l'emplacement SAV central.
+        """
         self.ensure_one()
         
         if self.state != 'in_progress':
@@ -975,73 +1037,115 @@ class ReturnSupplier(models.Model):
         if not return_lines:
             raise UserError(_('Aucune ligne validée avec type de retour "Mauvaise utilisation" ou "Réparation" à traiter.'))
         
-        # Find customer location or SAV location
-        customer_location = self.env['stock.location'].search([
-            ('usage', '=', 'customer'),
+        # Find incoming picking type (Réception depuis fournisseur)
+        picking_type = self.env['stock.picking.type'].search([
+            ('code', '=', 'incoming'),
+            ('warehouse_id.company_id', '=', self.company_id.id)
+        ], limit=1)
+        
+        if not picking_type:
+            picking_type = self.env['stock.picking.type'].search([
+                ('code', '=', 'incoming'),
+                ('company_id', '=', self.company_id.id)
+            ], limit=1)
+        
+        if not picking_type:
+            raise UserError(_('Aucun type de prélèvement entrant trouvé. Veuillez configurer les paramètres de l\'entrepôt.'))
+        
+        # Get supplier location (source - products coming FROM supplier)
+        supplier_location = self.env['stock.location'].search([
+            ('usage', '=', 'supplier'),
             ('company_id', '=', self.company_id.id)
         ], limit=1)
         
-        if not customer_location:
-            sav_location = self.env['stock.location'].search([
-                ('name', 'ilike', 'SAV'),
-                ('usage', 'in', ['internal', 'customer']),
+        if not supplier_location:
+            supplier_location = self.env.ref('stock.stock_location_suppliers', raise_if_not_found=False)
+            if not supplier_location:
+                raise UserError(_('Aucun emplacement fournisseur trouvé.'))
+        
+        # Get destination location - central SAV from config, or default from picking type
+        config = self._get_route_config()
+        dest_location = False
+        
+        if config.get('central_sav_location_id'):
+            dest_location = self.env['stock.location'].browse(config.get('central_sav_location_id'))
+            if not dest_location.exists():
+                dest_location = False
+        
+        if not dest_location:
+            # Fallback to default destination from picking type
+            dest_location = picking_type.default_location_dest_id
+        
+        if not dest_location:
+            # Last fallback: search for any internal location
+            dest_location = self.env['stock.location'].search([
+                ('usage', '=', 'internal'),
                 ('company_id', '=', self.company_id.id)
             ], limit=1)
-            if sav_location:
-                customer_location = sav_location
-            else:
-                raise UserError(_('Aucun emplacement client ou SAV sortant trouvé.'))
         
-        # Prepare all moves and move lines - collect data first - OPTIMIZED
+        if not dest_location:
+            raise UserError(_('Aucun emplacement de destination (SAV central) configuré. Veuillez configurer le routage.'))
+        
+        # Create a single Bon de Retour (incoming picking) for all return lines
+        receipt_picking_vals = {
+            'partner_id': self.partner_id.id,
+            'picking_type_id': picking_type.id,
+            'location_id': supplier_location.id,
+            'location_dest_id': dest_location.id,
+            'origin': _('Bon de Retour depuis retour : %s') % self.name,
+            'company_id': self.company_id.id,
+            'note': _('Bon de Retour - Retour %s : %s') % (return_lines[0].return_type, self.name),
+        }
+        
+        receipt_picking = self.env['stock.picking'].create(receipt_picking_vals)
+        
+        # Prepare moves and move lines
         move_vals_list = []
         move_line_vals_list = []
-        line_move_map = {}  # {line_id: move} - will be populated after move creation
         
         for line in return_lines:
             move_vals_list.append({
-                'name': _('Retour client : %s') % line.product_id.name,
+                'name': _('Bon de Retour : %s') % line.product_id.name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': 1.0,
                 'product_uom': line.product_id.uom_id.id,
-                'location_id': line.location_id.id,
-                'location_dest_id': customer_location.id,
-                'origin': _('Retour %s : %s') % (line.return_type, self.name),
+                'picking_id': receipt_picking.id,
+                'location_id': supplier_location.id,
+                'location_dest_id': dest_location.id,
+                'origin': _('Bon de Retour depuis retour : %s') % self.name,
                 'company_id': self.company_id.id,
-                'state': 'draft',
             })
-            line_move_map[line.id] = None  # Will be filled after creating moves
         
-        # Bulk create all moves - OPTIMIZED
         moves = self.env['stock.move'].create(move_vals_list)
         
-        # Prepare move lines and map moves to lines - OPTIMIZED
         for idx, line in enumerate(return_lines):
             move = moves[idx]
-            line_move_map[line.id] = move
-            
             move_line_vals_list.append({
                 'move_id': move.id,
                 'product_id': line.product_id.id,
                 'product_uom_id': line.product_id.uom_id.id,
-                'location_id': line.location_id.id,
-                'location_dest_id': customer_location.id,
+                'location_id': supplier_location.id,
+                'location_dest_id': dest_location.id,
                 'lot_id': line.lot_id.id if line.lot_id else False,
                 'lot_name': line.lot_id.name if line.lot_id else False,
-                'reserved_uom_qty': 1.0,
-                'qty_done': 1.0,
+                'reserved_uom_qty': 0.0,  # No reservation needed - products coming FROM supplier
+                'qty_done': 0.0,  # Not done yet - needs manual validation
+                'picking_id': receipt_picking.id,
             })
         
-        # Bulk create all move lines - OPTIMIZED
         self.env['stock.move.line'].create(move_line_vals_list)
         
-        # Bulk assign stock_move_id - OPTIMIZED (single query instead of N)
-        for line in return_lines:
-            line.stock_move_id = line_move_map[line.id].id
-        
-        # Process moves in bulk - OPTIMIZED
+        # Confirm moves (ready to be validated manually)
         moves._action_confirm()
-        moves._action_assign()
-        moves._action_done()
+        
+        # Link receipt picking to lines (for navigation) - store move_id on line
+        for idx, line in enumerate(return_lines):
+            line.stock_move_id = moves[idx].id
+
+        # Log dans le chatter du bon de retour
+        self.message_post(
+            body=_("Bon de Retour créé : <b>%s</b>.") % (receipt_picking.name or '')
+        )
         
         return {
             'type': 'ir.actions.client',
@@ -1049,7 +1153,7 @@ class ReturnSupplier(models.Model):
         }
     
     def action_view_delivery(self):
-        """Open the transfer pickings (deliveries) list for this return"""
+        """Ouvre la liste des pickings de transfert (livraisons) pour ce retour"""
         self.ensure_one()
         if not self.transfer_picking_ids:
             raise UserError(_('Aucun bon de livraison trouvé.'))
@@ -1063,7 +1167,7 @@ class ReturnSupplier(models.Model):
         }
 
     def action_view_central_transfers(self):
-        """Open the internal transfers to central SAV for this return"""
+        """Ouvre les transferts internes vers le SAV central pour ce retour"""
         self.ensure_one()
         if not self.central_transfer_picking_ids:
             raise UserError(_('Aucun bon de transfert vers le SAV central trouvé.'))
@@ -1077,7 +1181,7 @@ class ReturnSupplier(models.Model):
         }
     
     def action_view_exchange_receipt(self):
-        """Open the exchange receipt picking form view"""
+        """Ouvre la vue formulaire du picking de réception échange"""
         self.ensure_one()
         if not self.exchange_receipt_id:
             raise UserError(_('Aucun bon de réception trouvé.'))
@@ -1090,8 +1194,22 @@ class ReturnSupplier(models.Model):
             'target': 'current',
         }
     
+    def action_view_return_receipt(self):
+        """Ouvre la vue formulaire du picking de retour (bon de retour)"""
+        self.ensure_one()
+        if not self.return_receipt_id:
+            raise UserError(_('Aucun bon de retour trouvé.'))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Bon de Retour'),
+            'res_model': 'stock.picking',
+            'view_mode': 'tree,form',
+            'domain': [('id', 'in', self.return_receipt_ids.ids)],
+            'target': 'current',
+        }
+    
     def action_view_credit_note(self):
-        """Open the vendor credit note form view"""
+        """Ouvre la vue formulaire de l'avoir fournisseur"""
         self.ensure_one()
         if not self.vendor_bill_id:
             raise UserError(_('Aucun avoir trouvé.'))

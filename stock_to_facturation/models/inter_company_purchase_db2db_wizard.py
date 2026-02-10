@@ -67,6 +67,15 @@ class InterCompanyPurchaseDB2DBWizard(models.TransientModel):
         default=False,
         help="If checked, the Partner Reference field will remain empty"
     )
+    price_is_ttc = fields.Boolean(
+        string="Source Price is TTC",
+        default=False,
+        help=(
+            "If checked, the source price is considered as TTC (tax included) and "
+            "will be converted to HT for the target PO using the line taxes. "
+            "If not checked, the source price is assumed to be HT."
+        ),
+    )
 
     # -------------------------------------------------------------------------
     # Result Fields
@@ -515,7 +524,25 @@ class InterCompanyPurchaseDB2DBWizard(models.TransientModel):
                 "standard_price": product.standard_price,
                 "uom_id": product.uom_id.id,
                 "uom_po_id": product.uom_po_id.id if product.uom_po_id else product.uom_id.id,
+                # Descriptions (safe scalar fields)
+                "description": product.description or False,
+                "description_purchase": product.description_purchase or False,
+                "description_sale": product.description_sale or False,
             }
+            
+            # Product-level supplier taxes (for product creation in target DB)
+            product_supplier_taxes = []
+            for tax in product.supplier_taxes_id:
+                product_supplier_taxes.append(
+                    {
+                        "name": tax.name,
+                        "amount": tax.amount,
+                        "amount_type": tax.amount_type,
+                        "type_tax_use": tax.type_tax_use,
+                    }
+                )
+            if product_supplier_taxes:
+                product_data["supplier_taxes"] = product_supplier_taxes
             
             # Tax data
             taxes_data = []
@@ -585,11 +612,26 @@ class InterCompanyPurchaseDB2DBWizard(models.TransientModel):
         else:
             date_planned = False
         
+        # Handle price: HT vs TTC
+        price_unit = line_data["price_unit"]
+        if self.price_is_ttc and line_data.get("taxes"):
+            # Convert TTC -> HT using simple percentage taxes
+            total_rate = 0.0
+            for tax in line_data["taxes"]:
+                if tax.get("amount_type") == "percent":
+                    total_rate += (tax.get("amount") or 0.0) / 100.0
+            if total_rate > 0:
+                try:
+                    price_unit = price_unit / (1.0 + total_rate)
+                except Exception:
+                    # Fallback: keep original price if any issue
+                    price_unit = line_data["price_unit"]
+
         line_vals = {
             "product_id": product_id,
             "name": line_data["name"],
             "product_qty": line_data["product_qty"],
-            "price_unit": line_data["price_unit"],
+            "price_unit": price_unit,
             "date_planned": date_planned,
         }
         

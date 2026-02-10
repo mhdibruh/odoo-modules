@@ -2,7 +2,7 @@
 <odoo>
     <!-- Sequence for Return Supplier Orders -->
     <record id="seq_return_supplier" model="ir.sequence">
-        <field name="name">Return to Supplier Sequence</field>
+        <field name="name">Séquence Retour Fournisseur</field>
         <field name="code">return.supplier</field>
         <field name="prefix">RET-</field>
         <field name="padding">5</field>

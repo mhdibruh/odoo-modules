@@ -1,0 +1,302 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* sapress_facturation
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 16.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2024-01-01 12:00+0000\n"
+"PO-Revision-Date: 2024-01-01 12:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+#. module: sapress_facturation
+#: model:ir.model,name:sapress_facturation.model_sapress_bon
+msgid "Sapress Bon"
+msgstr "Bon Sapress"
+
+#. module: sapress_facturation
+#: model:ir.model,name:sapress_facturation.model_sapress_bon_line
+msgid "Sapress Bon Imported Line"
+msgstr "Ligne importée du Bon Sapress"
+
+#. module: sapress_facturation
+#: model:ir.model,name:sapress_facturation.model_sale_order
+msgid "Sale Order"
+msgstr "Commande de vente"
+
+#. module: sapress_facturation
+#: model:ir.actions.act_window,name:sapress_facturation.action_sapress_bon
+#: model:ir.ui.menu,name:sapress_facturation.menu_sapress_bon
+msgid "Bons"
+msgstr "Bons"
+
+#. module: sapress_facturation
+#: model:ir.ui.menu,name:sapress_facturation.menu_sapress_root
+msgid "Sapress Bons"
+msgstr "Bons Sapress"
+
+#. module: sapress_facturation
+#: model:ir.ui.menu,name:sapress_facturation.menu_sapress_bon_main
+msgid "Bons"
+msgstr "Bons"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Bon"
+msgstr "Bon"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_tree
+msgid "Bons"
+msgstr "Bons"
+
+#. module: sapress_facturation
+#: model_terms:ir.actions.act_window,help:sapress_facturation.action_sapress_bon
+msgid "Create your first Bon"
+msgstr "Créez votre premier Bon"
+
+#. module: sapress_facturation
+#: model_terms:ir.actions.act_window,help:sapress_facturation.action_sapress_bon
+msgid "Bons allow you to group sales orders and prepare them for external XLSX reconciliation using optimized Odoo tools."
+msgstr "Les bons vous permettent de regrouper les commandes de vente et de les préparer pour une réconciliation XLSX externe en utilisant des outils Odoo optimisés."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__company_id
+msgid "Company"
+msgstr "Société"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__name
+msgid "Bon Reference"
+msgstr "Référence du Bon"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__sale_order_ids
+msgid "Sales Orders"
+msgstr "Commandes de vente"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__sale_order_ids
+msgid "Sales orders linked to this bon."
+msgstr "Commandes de vente liées à ce bon."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__xlsx_file
+msgid "XLSX File"
+msgstr "Fichier XLSX"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__xlsx_filename
+msgid "File Name"
+msgstr "Nom du fichier"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__xlsx_imported
+msgid "XLSX Imported"
+msgstr "XLSX Importé"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__xlsx_imported
+msgid "Indicates if the XLSX file has been imported and processed."
+msgstr "Indique si le fichier XLSX a été importé et traité."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__line_ids
+msgid "Imported Lines"
+msgstr "Lignes importées"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__line_ids
+msgid "Lines imported from the XLSX file for this bon."
+msgstr "Lignes importées depuis le fichier XLSX pour ce bon."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__matched_line_ids
+msgid "Matched Lines"
+msgstr "Lignes correspondantes"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__matched_line_ids
+msgid "Imported XLSX lines that have a matching sale order (only first occurrence of duplicates)."
+msgstr "Lignes XLSX correspondantes (première occurrence uniquement)."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__unmatched_line_ids
+msgid "Unmatched Lines"
+msgstr "Lignes non correspondantes"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__unmatched_line_ids
+msgid "Imported XLSX lines that do not have any matching sale order."
+msgstr "Lignes XLSX importées qui n'ont aucune commande de vente correspondante."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__duplicate_line_ids
+msgid "Duplicate Lines"
+msgstr "Lignes dupliquées"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__duplicate_line_ids
+msgid "Imported XLSX lines where the same Référence externe appears more than once."
+msgstr "Lignes XLSX importées où la même Référence externe apparaît plus d'une fois."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__matched_sale_order_ids
+msgid "Matched Sales Orders"
+msgstr "Commandes de vente correspondantes"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon__matched_sale_order_ids
+msgid "Sales orders that match the imported XLSX lines by Référence externe."
+msgstr "Commandes de vente qui correspondent aux lignes XLSX importées par Référence externe."
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Import XLSX"
+msgstr "Importer XLSX"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Confirm & Import XLSX"
+msgstr "Confirmer et importer XLSX"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Matched Records"
+msgstr "Enregistrements correspondants"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Sale"
+msgstr "Vente"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Sapress (Matched Only)"
+msgstr "Sapress (Correspondants uniquement)"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Matched Sales Orders"
+msgstr "Commandes de vente correspondantes"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Order Number"
+msgstr "Numéro de commande"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Client"
+msgstr "Client"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Date"
+msgstr "Date"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Total"
+msgstr "Total"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Matched XLSX Lines"
+msgstr "Lignes XLSX correspondantes"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Additional Information"
+msgstr "Informations supplémentaires"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Unmatched XLSX Lines (No Matching Sale)"
+msgstr "Lignes XLSX non correspondantes (Aucune vente correspondante)"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Unmatched XLSX Lines"
+msgstr "Lignes XLSX non correspondantes"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Duplicated Référence externe in XLSX"
+msgstr "Référence externe dupliquée dans XLSX"
+
+#. module: sapress_facturation
+#: model_terms:ir.ui.view,arch_db:sapress_facturation.view_sapress_bon_form
+msgid "Duplicate XLSX Lines"
+msgstr "Lignes XLSX dupliquées"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon_line__bon_id
+msgid "Bon"
+msgstr "Bon"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon_line__is_matched
+msgid "Matched"
+msgstr "Correspondant"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon_line__is_matched
+msgid "Indicates if this line matches a sale order by Référence externe."
+msgstr "Indique si cette ligne correspond à une commande de vente par Référence externe."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon_line__is_duplicate
+msgid "Duplicate"
+msgstr "Dupliqué"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sapress_bon_line__is_duplicate
+msgid "Indicates if this line has a duplicate Référence externe in the imported XLSX."
+msgstr "Indique si cette ligne a une Référence externe dupliquée dans le XLSX importé."
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sale_order__referenc_extern
+msgid "Référence Externe"
+msgstr "Référence Externe"
+
+#. module: sapress_facturation
+#: model:ir.model.fields,field_description:sapress_facturation.field_sale_order__referenc_extern
+msgid "External reference used for reconciliation with imported XLSX lines."
+msgstr "Référence externe utilisée pour la réconciliation avec les lignes XLSX importées."
+
+#. module: sapress_facturation
+#: code:addons/sapress_facturation/models/sapress_bon.py:0
+#, python-format
+msgid "Bon Reference must not be empty."
+msgstr "La référence du bon ne doit pas être vide."
+
+#. module: sapress_facturation
+#: code:addons/sapress_facturation/models/sapress_bon.py:0
+#, python-format
+msgid "Please upload an XLSX file before running the import."
+msgstr "Veuillez télécharger un fichier XLSX avant d'exécuter l'importation."
+
+#. module: sapress_facturation
+#: code:addons/sapress_facturation/models/sapress_bon.py:0
+#, python-format
+msgid "The Python library 'openpyxl' is required to import XLSX files. Please install it on the server."
+msgstr "La bibliothèque Python 'openpyxl' est requise pour importer les fichiers XLSX. Veuillez l'installer sur le serveur."
+
+#. module: sapress_facturation
+#: code:addons/sapress_facturation/models/sapress_bon.py:0
+#, python-format
+msgid "Import completed"
+msgstr "Importation terminée"
+
+#. module: sapress_facturation
+#: code:addons/sapress_facturation/models/sapress_bon.py:0
+#, python-format
+msgid "Imported %(lines)d lines from XLSX and matched %(orders)d sale orders by comparing 'Référence externe'.%(debug)s"
+msgstr "Importé %(lines)d lignes depuis XLSX et correspondu %(orders)d commandes de vente en comparant 'Référence externe'.%(debug)s"

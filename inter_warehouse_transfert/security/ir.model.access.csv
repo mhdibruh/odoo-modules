@@ -3,3 +3,5 @@ access_inter_warehouse_transfer_user,inter.warehouse.transfer.user,model_inter_w
 access_inter_warehouse_transfer_line_user,inter.warehouse.transfer.line.user,model_inter_warehouse_transfer_line,base.group_user,1,1,1,1
 access_inter_warehouse_transfer_manager,inter.warehouse.transfer.manager,model_inter_warehouse_transfer,stock.group_stock_manager,1,1,1,1
 access_inter_warehouse_transfer_line_manager,inter.warehouse.transfer.line.manager,model_inter_warehouse_transfer_line,stock.group_stock_manager,1,1,1,1
+access_inter_warehouse_confirm_config_wizard_user,inter.warehouse.confirm.config.wizard.user,model_inter_warehouse_confirm_config_wizard,base.group_user,1,1,1,1
+access_inter_warehouse_confirm_config_wizard_line_user,inter.warehouse.confirm.config.wizard.line.user,model_inter_warehouse_confirm_config_wizard_line,base.group_user,1,1,1,1

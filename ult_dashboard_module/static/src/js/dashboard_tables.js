@@ -56,7 +56,7 @@ export class DashboardTable extends Component {
                 }, 100);
             } else {
                 // Fallback for browsers without IntersectionObserver
-                this.loadTableData();
+            this.loadTableData();
             }
         });
         

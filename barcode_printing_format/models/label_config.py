@@ -80,4 +80,3 @@ class LabelConfig(models.Model):
         if self.env.user.has_group("barcode_printing_format.group_label_config_admin"):
             return self.create({"company_id": company.id})
         return self.new({"company_id": company.id})
-

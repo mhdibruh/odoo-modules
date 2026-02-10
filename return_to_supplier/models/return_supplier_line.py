@@ -6,38 +6,38 @@ from odoo.exceptions import ValidationError, UserError
 
 class ReturnSupplierLine(models.Model):
     _name = 'return.supplier.line'
-    _description = 'Return to Supplier Line'
+    _description = 'Ligne Retour Fournisseur'
     _order = 'return_id, id'
 
     return_id = fields.Many2one(
         'return.supplier',
-        string='Return Order',
+        string='Bon de Retour',
         required=True,
         ondelete='cascade',
         index=True
     )
     return_state = fields.Selection(
         related='return_id.state',
-        string='Return Order State',
+        string='État du Bon de Retour',
         readonly=True,
         store=False
     )
     product_id = fields.Many2one(
         'product.product',
-        string='Product',
+        string='Produit',
         required=False,
         domain="[('type', 'in', ['product', 'consu'])]",
         readonly=True
     )
     lot_id = fields.Many2one(
         'stock.lot',
-        string='Lot/Serial Number',
+        string='Lot/Numéro de Série',
         domain="[('product_id', '=', product_id)]",
         required=True
     )
     location_id = fields.Many2one(
         'stock.location',
-        string='Current Location',
+        string='Emplacement Actuel',
         required=True,
         domain="[('usage', '=', 'internal')]"
     )
@@ -56,11 +56,11 @@ class ReturnSupplierLine(models.Model):
     )
     state = fields.Selection(
         [
-            ('pending', 'Pending'),
-            ('validated', 'Validated'),
-            ('refused', 'Refused')
+            ('pending', 'En Attente'),
+            ('validated', 'Validé'),
+            ('refused', 'Refusé')
         ],
-        string='Validation Status',
+        string='État de Validation',
         default='pending',
         required=True
     )
@@ -69,81 +69,81 @@ class ReturnSupplierLine(models.Model):
         'return_supplier_line_attachment_rel',
         'line_id',
         'attachment_id',
-        string='Attachments',
-        help="Photos, SAV reports, proofs, etc."
+        string='Pièces Jointes',
+        help="Photos, rapports SAV, preuves, etc."
     )
     attachment_count = fields.Integer(
-        string='Attachment Count',
+        string='Nombre de Pièces Jointes',
         compute='_compute_attachment_count',
         store=False
     )
     comment = fields.Text(
-        string='Internal Comment'
+        string='Commentaire Interne'
     )
     purchase_order_id = fields.Many2one(
         'purchase.order',
-        string='Purchase Order',
+        string='Bon de Commande',
         readonly=True,
-        help="Original purchase order for this product"
+        help="Bon de commande d'origine pour ce produit"
     )
     purchase_order_line_id = fields.Many2one(
         'purchase.order.line',
-        string='Purchase Order Line',
+        string='Ligne de Bon de Commande',
         readonly=True
     )
     stock_move_id = fields.Many2one(
         'stock.move',
-        string='Stock Move',
+        string='Mouvement de Stock',
         readonly=True,
-        help="Stock move created for this return"
+        help="Mouvement de stock créé pour ce retour"
     )
     vendor_bill_line_id = fields.Many2one(
         'account.move.line',
-        string='Credit Note Line',
+        string='Ligne Avoir',
         readonly=True,
-        help="Credit note line created for refunds"
+        help="Ligne d'avoir créée pour les remboursements"
     )
     vendor_bill_id = fields.Many2one(
         'account.move',
-        string='Vendor Credit Note',
+        string='Avoir Fournisseur',
         related='vendor_bill_line_id.move_id',
         readonly=True,
         store=False
     )
     processed = fields.Boolean(
-        string='Processed',
+        string='Traité',
         compute='_compute_processed',
         store=False,
-        help="Whether this line has been processed by the supplier"
+        help="Indique si cette ligne a été traitée par le fournisseur"
     )
     return_type_readonly = fields.Boolean(
-        string='Return Type Readonly',
+        string='Type de Retour en Lecture Seule',
         compute='_compute_return_type_readonly',
         store=False,
-        help="Whether return_type field should be readonly"
+        help="Indique si le champ return_type doit être en lecture seule"
     )
     exchange_picking_id = fields.Many2one(
         'stock.picking',
-        string='Exchange Transfer',
+        string='Transfert Échange',
         readonly=True,
-        help="Transfer picking created for exchanges (Fournisseur → Stock)"
+        help="Picking de transfert créé pour les échanges (Fournisseur → Stock)"
     )
     exchange_receipt_id = fields.Many2one(
         'stock.picking',
-        string='Exchange Receipt',
+        string='Bon de Réception Échange',
         readonly=True,
-        help="Receipt picking created for exchanges (Bon de Réception)"
+        help="Picking de réception créé pour les échanges (Bon de Réception)"
     )
     refused_receipt_id = fields.Many2one(
         'stock.picking',
-        string='Refused Receipt',
+        string='Bon de Réception Refusé',
         readonly=True,
-        help="Receipt picking created when line is refused (Bon de Réception)"
+        help="Picking de réception créé lorsque la ligne est refusée (Bon de Réception)"
     )
 
     def _auto_fill_from_lot(self, lot, vals):
-        """Helper method to auto-fill product, location and purchase order from lot - OPTIMIZED
-        Only auto-fills if lot is valid: product purchased from same supplier, lot in company's internal location, etc.
+        """Méthode helper pour auto-remplir produit, emplacement et bon de commande depuis le lot - OPTIMISÉ
+        Auto-remplit uniquement si le lot est valide : produit acheté auprès du même fournisseur, lot dans un emplacement interne de la société, etc.
         """
         # Get return_id to check supplier - required for validation
         return_id = vals.get('return_id')
@@ -213,10 +213,10 @@ class ReturnSupplierLine(models.Model):
 
     @api.model
     def create(self, vals):
-        """Auto-fill product, location and purchase order from lot when creating
-        Only allow creation if return order is in draft or confirmed state
+        """Auto-remplit produit, emplacement et bon de commande depuis le lot lors de la création
+        Autorise uniquement la création si le bon de retour est en état brouillon ou confirmé
         """
-        # Check if return order allows adding lines - block after sending
+        # Vérifie si le bon de retour permet l'ajout de lignes - blocage après envoi
         if 'return_id' in vals:
             return_record = self.env['return.supplier'].browse(vals['return_id'])
             if return_record and return_record.state in ['sent', 'in_progress', 'done']:
@@ -229,23 +229,44 @@ class ReturnSupplierLine(models.Model):
             lot = self.env['stock.lot'].browse(vals['lot_id'])
             if lot:
                 self._auto_fill_from_lot(lot, vals)
-        return super(ReturnSupplierLine, self).create(vals)
+
+        lines = super(ReturnSupplierLine, self).create(vals)
+
+        # Log dans le chatter du bon de retour
+        for line in lines:
+            if line.return_id:
+                body = _(
+                    "Ligne ajoutée : produit <b>%s</b>, lot/série <b>%s</b>, emplacement <b>%s</b>."
+                ) % (
+                    line.product_id.display_name or '',
+                    line.lot_id.name or '',
+                    line.location_id.display_name or '',
+                )
+                line.return_id.message_post(body=body)
+
+        return lines
 
     def write(self, vals):
-        """Auto-fill product, location and purchase order from lot when updating
-        Block modifications when return order is sent or beyond (except allowed fields)
+        """Auto-remplit produit, emplacement et bon de commande depuis le lot lors de la mise à jour
+        Bloque les modifications lorsque le bon de retour est envoyé ou au-delà (sauf champs autorisés)
         """
-        # Fields that are always allowed to be modified (workflow/system fields)
+        # Sauvegarde des anciens types de retour pour log éventuel
+        old_return_types = {}
+        if 'return_type' in vals:
+            for line in self:
+                old_return_types[line.id] = line.return_type
+
+        # Champs toujours autorisés à être modifiés (champs workflow/système)
         allowed_fields = {
             'state', 'return_type', 'vendor_bill_id', 'vendor_bill_line_id',
             'exchange_picking_id', 'exchange_receipt_id', 'refused_picking_id',
             'refused_receipt_id', 'stock_move_id', 'processed'
         }
         
-        # Check if modification is allowed
+        # Vérifie si la modification est autorisée
         for line in self:
             if line.return_id and line.return_id.state in ['sent', 'in_progress', 'done']:
-                # Check if any non-allowed field is being modified
+                # Vérifie si un champ non autorisé est modifié
                 modified_fields = set(vals.keys()) - allowed_fields
                 if modified_fields:
                     raise UserError(_(
@@ -257,10 +278,28 @@ class ReturnSupplierLine(models.Model):
             lot = self.env['stock.lot'].browse(vals['lot_id'])
             if lot:
                 self._auto_fill_from_lot(lot, vals)
-        return super(ReturnSupplierLine, self).write(vals)
+
+        res = super(ReturnSupplierLine, self).write(vals)
+
+        # Log du changement de type de retour dans le chatter du bon
+        if 'return_type' in vals:
+            for line in self:
+                old_type = old_return_types.get(line.id)
+                new_type = line.return_type
+                if line.return_id and old_type and old_type != new_type:
+                    body = _(
+                        "Type de retour modifié pour le lot/série <b>%s</b> : <b>%s</b> → <b>%s</b>."
+                    ) % (
+                        line.lot_id.name or '',
+                        dict(self._fields['return_type'].selection).get(old_type, old_type),
+                        dict(self._fields['return_type'].selection).get(new_type, new_type),
+                    )
+                    line.return_id.message_post(body=body)
+
+        return res
 
     def unlink(self):
-        """Prevent deletion when return order is sent or beyond"""
+        """Empêche la suppression lorsque le bon de retour est envoyé ou au-delà"""
         for line in self:
             if line.return_id and line.return_id.state in ['sent', 'in_progress', 'done']:
                 raise UserError(_(
@@ -271,13 +310,13 @@ class ReturnSupplierLine(models.Model):
     
     @api.depends('attachment_ids')
     def _compute_attachment_count(self):
-        """Compute the number of attachments"""
+        """Calcule le nombre de pièces jointes"""
         for line in self:
             line.attachment_count = len(line.attachment_ids)
 
     @api.depends('return_type', 'vendor_bill_line_id', 'exchange_receipt_id', 'stock_move_id')
     def _compute_processed(self):
-        """Compute if line is processed based on return type - OPTIMIZED"""
+        """Calcule si la ligne est traitée basé sur le type de retour - OPTIMISÉ"""
         for line in self:
             if line.return_type == 'pending':
                 line.processed = False
@@ -292,25 +331,20 @@ class ReturnSupplierLine(models.Model):
             else:  # repair
                 line.processed = False
 
-    @api.depends('state', 'return_id.state')
+    @api.depends('state')
     def _compute_return_type_readonly(self):
-        """Compute if return_type should be readonly.
-        Editable when: state == 'validated' OR return_id.state in ['sent', 'in_progress']
-        Readonly when: state != 'validated' AND return_id.state not in ['sent', 'in_progress']
+        """Calcule si return_type doit être en lecture seule.
+        - Lecture seule TANT QUE la garantie/ligne n'est pas validée (state != 'validated')
+        - Éditable UNIQUEMENT lorsque la ligne est validée (state == 'validated')
         """
         for line in self:
-            # Editable if validated OR if return is sent/in_progress
-            if line.state == 'validated':
-                line.return_type_readonly = False
-            elif line.return_id and line.return_id.state in ['sent', 'in_progress']:
-                line.return_type_readonly = False
-            else:
-                line.return_type_readonly = True
+            # Le type de retour n'est modifiable que lorsque la ligne est validée
+            line.return_type_readonly = (line.state != 'validated')
 
     @api.onchange('lot_id')
     def _onchange_lot_id(self):
-        """Validate lot and set product, location and purchase order
-        Only auto-fills if lot is valid: product purchased from same supplier, lot in company's internal location, etc.
+        """Valide le lot et définit produit, emplacement et bon de commande
+        Auto-remplit uniquement si le lot est valide : produit acheté auprès du même fournisseur, lot dans un emplacement interne de la société, etc.
         """
         if not self.lot_id or not self.return_id:
             return
@@ -321,7 +355,7 @@ class ReturnSupplierLine(models.Model):
         if self.lot_id.product_id:
             self.product_id = self.lot_id.product_id
         
-        # Find purchase order for this lot FIRST - optimized query
+        # Find purchase order for this lot - optimized query (single search)
         # We need to check supplier match BEFORE auto-filling location
         move_line = self.env['stock.move.line'].search([
             ('lot_id', '=', self.lot_id.id),
@@ -336,24 +370,31 @@ class ReturnSupplierLine(models.Model):
         
         # CRITICAL: Check supplier match BEFORE auto-filling location
         # Only auto-fill if product was purchased from the same supplier
-        if purchase_order and self.return_id.partner_id:
-            if purchase_order.partner_id != self.return_id.partner_id:
-                # Reset purchase order info since supplier doesn't match
-                self.purchase_order_line_id = False
-                self.purchase_order_id = False
-                warning = {
-                    'title': _('Erreur'),
-                    'message': _(
-                        'Le produit avec le lot/série %s a été acheté auprès de %s, et non de %s. '
-                        'Impossible d\'ajouter ce produit au retour. Veuillez sélectionner un lot/série acheté auprès du bon fournisseur.'
-                    ) % (
-                        self.lot_id.name,
-                        purchase_order.partner_id.name,
-                        self.return_id.partner_id.name
-                    )
-                }
-                # Don't auto-fill location if supplier doesn't match
-                return {'warning': warning}
+        if self.return_id.partner_id:
+            
+            # If purchase order found, validate supplier match
+            if purchase_order:
+                if purchase_order.partner_id != self.return_id.partner_id:
+                    # Save lot name before resetting
+                    lot_name = self.lot_id.name if self.lot_id else ''
+                    # Reset lot_id, product_id, and purchase order info since supplier doesn't match
+                    warning = {
+                        'title': _('Erreur'),
+                        'message': _(
+                            'Le produit avec le lot/série %s a été acheté auprès de %s, et non de %s. '
+                            'Impossible d\'ajouter ce produit au retour. Veuillez sélectionner un lot/série acheté auprès du bon fournisseur.'
+                        ) % (
+                            lot_name,
+                            purchase_order.partner_id.name,
+                            self.return_id.partner_id.name
+                        )
+                    }
+                    # Reset lot_id to prevent saving
+                    return {'warning': warning, 'value': {'lot_id': False, 'product_id': False, 'purchase_order_id': False, 'purchase_order_line_id': False}}
+            else:
+                # No purchase order found - this might be a problem, but we'll let constraint handle it
+                # However, we should still try to validate if possible
+                pass
         
         # Get current location of the lot - optimized query
         # Only auto-fill if supplier check passed
@@ -406,13 +447,13 @@ class ReturnSupplierLine(models.Model):
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
-        """Reset lot when product changes"""
+        """Réinitialise le lot lorsque le produit change"""
         if self.product_id:
             return {'domain': {'lot_id': [('product_id', '=', self.product_id.id)]}}
 
     @api.onchange('return_type')
     def _onchange_return_type(self):
-        """Reset exchange pickings when return type changes"""
+        """Réinitialise les pickings d'échange lorsque le type de retour change"""
         if self.return_type and self.return_type != 'exchange':
             if self.exchange_picking_id or self.exchange_receipt_id:
                 self.exchange_picking_id = False
@@ -421,8 +462,8 @@ class ReturnSupplierLine(models.Model):
 
     @api.constrains('lot_id', 'product_id', 'location_id', 'return_id')
     def _check_validation_rules(self):
-        """Validate that lot is in company's internal location and purchased from correct supplier - OPTIMIZED
-        Note: When return order is 'in_progress', products are already at vendor location, so location checks are skipped.
+        """Valide que le lot est dans un emplacement interne de la société et acheté auprès du bon fournisseur - OPTIMISÉ
+        Note : Lorsque le bon de retour est 'in_progress', les produits sont déjà à l'emplacement fournisseur, donc les vérifications d'emplacement sont ignorées.
         """
         for line in self:
             if not line.lot_id or not line.return_id or line.state == 'refused':
@@ -465,19 +506,37 @@ class ReturnSupplierLine(models.Model):
                     ))
             
             # Check supplier match (always check, regardless of state)
-            if line.purchase_order_id and line.return_id.partner_id:
-                if line.purchase_order_id.partner_id != line.return_id.partner_id:
-                    raise ValidationError(_(
-                        'Le produit avec le lot/série %s a été acheté auprès de %s, et non de %s. '
-                        'Impossible d\'ajouter ce produit au retour.'
-                    ) % (
-                        line.lot_id.name,
-                        line.purchase_order_id.partner_id.name,
-                        line.return_id.partner_id.name
-                    ))
+            if line.return_id.partner_id:
+                # Find purchase order for this lot if not already set
+                purchase_order = line.purchase_order_id
+                if not purchase_order and line.lot_id:
+                    # Try to find purchase order from incoming move lines
+                    move_line = self.env['stock.move.line'].search([
+                        ('lot_id', '=', line.lot_id.id),
+                        ('picking_id.picking_type_id.code', '=', 'incoming')
+                    ], order='date desc', limit=1)
+                    if move_line and move_line.move_id.purchase_line_id:
+                        purchase_order = move_line.move_id.purchase_line_id.order_id
+                
+                # Validate supplier match if purchase order found
+                if purchase_order:
+                    if purchase_order.partner_id != line.return_id.partner_id:
+                        raise ValidationError(_(
+                            'Le produit avec le lot/série %s a été acheté auprès de %s, et non de %s. '
+                            'Impossible d\'ajouter ce produit au retour.'
+                        ) % (
+                            line.lot_id.name,
+                            purchase_order.partner_id.name,
+                            line.return_id.partner_id.name
+                        ))
+                else:
+                    # No purchase order found - this might indicate the lot was not purchased
+                    # or was created manually. We should still allow it but log a warning.
+                    # For now, we'll allow it but could add a stricter check if needed.
+                    pass
 
     def action_validate(self):
-        """Validate the line - Supplier approval of the return to company"""
+        """Valide la ligne - Approbation fournisseur du retour à la société"""
         self.ensure_one()
         
         if self.return_id.state != 'in_progress':
@@ -508,7 +567,7 @@ class ReturnSupplierLine(models.Model):
         }
 
     def action_refuse(self):
-        """Refuse the line (reception from supplier is now handled manually)"""
+        """Refuse la ligne (la réception depuis le fournisseur est maintenant gérée manuellement)"""
         self.ensure_one()
         
         if self.return_id.state != 'in_progress':
@@ -523,7 +582,7 @@ class ReturnSupplierLine(models.Model):
         }
     
     def _create_refused_receipt(self):
-        """Create a bon de réception for a refused line - product comes back from supplier to stock"""
+        """Crée un bon de réception pour une ligne refusée - le produit revient du fournisseur vers le stock"""
         self.ensure_one()
         
         if not self.product_id or not self.lot_id:
@@ -614,7 +673,7 @@ class ReturnSupplierLine(models.Model):
         return receipt_picking
 
     def action_reset_to_pending(self):
-        """Reset to pending"""
+        """Réinitialise à en attente"""
         self.ensure_one()
         self.write({'state': 'pending'})
         return True

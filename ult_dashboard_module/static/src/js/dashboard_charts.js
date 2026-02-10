@@ -50,7 +50,7 @@ export class DashboardChart extends Component {
                 }, 100);
             } else {
                 // Fallback for browsers without IntersectionObserver
-                this.loadChartData();
+            this.loadChartData();
             }
         });
         

@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_product_stock_warehouse_wizard,product.stock.warehouse.wizard,model_product_stock_warehouse_wizard,base.group_user,1,1,1,1
+access_product_stock_warehouse_wizard_line,product.stock.warehouse.wizard.line,model_product_stock_warehouse_wizard_line,base.group_user,1,1,1,1
+access_product_stock_warehouse_excluded_location_wizard,product.stock.warehouse.excluded.location.wizard,model_product_stock_warehouse_excluded_location_wizard,base.group_user,1,1,1,1
+access_product_stock_warehouse_excluded_location_line,product.stock.warehouse.excluded.location.line,model_product_stock_warehouse_excluded_location_line,base.group_user,1,1,1,1

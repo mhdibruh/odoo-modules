@@ -32,9 +32,9 @@ export class DashboardUtils {
             default:
                 // US: 1,000,000.00 (commas for thousands, dot for decimals)
                 formatted = numValue.toLocaleString('en-US', {
-                    minimumFractionDigits: decimals,
-                    maximumFractionDigits: decimals
-                });
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals
+        });
                 break;
         }
         

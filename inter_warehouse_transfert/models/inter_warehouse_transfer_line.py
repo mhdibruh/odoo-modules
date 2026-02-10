@@ -28,7 +28,8 @@ class InterWarehouseTransferLine(models.Model):
         required=True,
         domain="[('type', '=', 'product')]",
         index=True,
-        ondelete='restrict'
+        ondelete='restrict',
+        tracking=True
     )
     product_qty_available = fields.Float(
         string='Qté disponible (réapprovisionnement)',
@@ -46,7 +47,8 @@ class InterWarehouseTransferLine(models.Model):
         string='Quantity',
         required=True,
         digits='Product Unit of Measure',
-        default=1.0
+        default=1.0,
+        tracking=True
     )
     comment = fields.Text(
         string='Commentaire',
@@ -73,26 +75,15 @@ class InterWarehouseTransferLine(models.Model):
         """Update product domain when transfer changes - ONLY products from dest_warehouse_id"""
         if not self.transfer_id:
             return {'domain': {'product_id': [('id', '=', False)]}}
-        
         # Force recomputation of allowed_product_ids
         self.transfer_id._compute_allowed_product_ids()
-        
-        # Return domain - ONLY products from dest_warehouse_id (THE OTHER WAREHOUSE)
-        # CRITICAL: domain must always be a valid list, not empty dict
         product_ids = self.transfer_id.allowed_product_ids.ids if self.transfer_id.allowed_product_ids else []
-        
+
+        # STRICT: only products that have stock in the replenishment warehouse (dest_warehouse_id)
         if product_ids:
-            return {
-                'domain': {
-                    'product_id': [('id', 'in', product_ids)]
-                }
-            }
-        else:
-            return {
-                'domain': {
-                    'product_id': [('id', '=', False)]
-                }
-            }
+            return {'domain': {'product_id': [('id', 'in', product_ids)]}}
+        # No stock in replenishment warehouse -> no selectable products
+        return {'domain': {'product_id': [('id', '=', False)]}}
 
     @api.depends('transfer_id.dest_warehouse_id', 'product_id')
     def _compute_product_qty_available(self):
@@ -114,7 +105,8 @@ class InterWarehouseTransferLine(models.Model):
             if not transfer or not transfer.dest_warehouse_id or not line.product_id:
                 continue
             # Use dest_warehouse_id (THE OTHER WAREHOUSE that supplies products)
-            wh = transfer.dest_warehouse_id
+            # Use sudo to bypass warehouse access rules safely; we only need the stock location id.
+            wh = transfer.dest_warehouse_id.sudo()
             if not wh or not wh.lot_stock_id:
                 continue
             location = wh.lot_stock_id
@@ -218,7 +210,7 @@ class InterWarehouseTransferLine(models.Model):
             if line.product_id.id not in transfer.allowed_product_ids.ids:
                 raise ValidationError(
                     _("Le produit '%s' n'est pas disponible dans l'entrepôt de réapprovisionnement '%s'.")
-                    % (line.product_id.display_name, transfer.dest_warehouse_id.display_name)
+                    % (line.product_id.display_name, transfer.dest_warehouse_id.sudo().display_name)
                 )
 
     @api.onchange('product_id')
@@ -229,3 +221,5 @@ class InterWarehouseTransferLine(models.Model):
             # Force recomputation of quantities
             self._compute_product_qty_available()
             self._compute_product_qty_available_dest()
+
+    # No extra chatter logging on create / write / unlink.

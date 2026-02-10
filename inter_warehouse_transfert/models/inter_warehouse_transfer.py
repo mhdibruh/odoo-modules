@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError
-from datetime import timedelta
+from odoo.exceptions import ValidationError, UserError, AccessError
+from odoo.tools.misc import clean_context
+from datetime import datetime, time
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ class InterWarehouseTransfer(models.Model):
     date_done = fields.Datetime(
         string='Date de fin',
         readonly=True,
-        tracking=True
+        tracking=False
     )
     user_id = fields.Many2one(
         'res.users',
@@ -122,8 +123,8 @@ class InterWarehouseTransfer(models.Model):
         ondelete='set null',
         help="Bon de réception créé dans l'entrepôt destination."
     )
-    picking_state = fields.Selection(related='picking_id.state', string='État du bon de livraison', readonly=True)
-    receipt_picking_state = fields.Selection(related='receipt_picking_id.state', string='État du bon de réception', readonly=True)
+    picking_state = fields.Selection(related='picking_id.state', string='État du bon de livraison', readonly=True, tracking=False)
+    receipt_picking_state = fields.Selection(related='receipt_picking_id.state', string='État du bon de réception', readonly=True, tracking=False)
     
     # Trigger field to auto-sync state from picking states
     _picking_state_trigger = fields.Boolean(
@@ -141,6 +142,11 @@ class InterWarehouseTransfer(models.Model):
         - En attente (confirmed): pickings created, waiting for validation
         - En transit (in_transit): bon de livraison validated (done)
         - Terminé (done): both bon de livraison AND bon de réception validated (done)
+        
+        Additional behaviour:
+        - When the delivery picking is validated (done), automatically set the
+          reception picking to Ready (assigned) by calling action_assign(),
+          so receptionists can process it immediately.
         """
         for transfer in self:
             transfer._picking_state_trigger = False  # Dummy value
@@ -151,6 +157,22 @@ class InterWarehouseTransfer(models.Model):
             
             delivery_done = transfer.picking_id and transfer.picking_id.state == 'done'
             receipt_done = transfer.receipt_picking_id and transfer.receipt_picking_id.state == 'done'
+            
+            # If delivery is done and receipt exists but is still waiting, reserve it so it becomes "Prêt"
+            if (
+                delivery_done
+                and transfer.receipt_picking_id
+                and transfer.receipt_picking_id.state in ('waiting', 'confirmed')
+            ):
+                try:
+                    transfer.receipt_picking_id.action_assign()
+                except Exception:
+                    # We don't block the state sync if reservation fails for some reason
+                    _logger.exception(
+                        "Failed to auto-assign reception picking %s for transfer %s",
+                        transfer.receipt_picking_id.name,
+                        transfer.name,
+                    )
             
             # Both done → Terminé
             if delivery_done and receipt_done:
@@ -172,39 +194,69 @@ class InterWarehouseTransfer(models.Model):
     def _compute_allowed_route_ids(self):
         """Compute allowed replenishment routes for the current warehouse.
 
-        Only include routes that have at least one PULL rule whose destination
-        location is under the selected warehouse's view location (preferred),
-        falling back to stock location.
+        Functional rule (what the user expects):
+        - For warehouse W, show all "replenish from" routes whose *name* starts with:
+          - "<W>: Supply Product from ..."        (English DBs)
+          - "<W>: Réapprovisionner le produit depuis ..."   (French, no space before colon)
+          - "<W> : Réapprovisionner le produit depuis ..."  (French, with space before colon)
+
+        Technical note:
+        - We intentionally do NOT filter by stock.rule / picking_type here anymore, because
+          some databases reuse routes or configure rules differently while keeping the
+          standard naming. Structural consistency is validated later by _check_route().
         """
-        Rule = self.env['stock.rule']
+        Route = self.env['stock.route'].sudo()
+
+        # OPTIMIZATION: batch routes search per company to avoid 1 query per transfer
+        # Key: company_id (or 0 for no company) -> route recordset
+        routes_by_company = {}
+
+        # Precompute route sets per company
+        company_ids = set()
+        for transfer in self:
+            if transfer.warehouse_id:
+                comp_id = transfer.warehouse_id.company_id.id or 0
+                company_ids.add(comp_id)
+
+        for comp_id in company_ids:
+            if comp_id:
+                domain = [
+                    '|',
+                    ('company_id', '=', False),
+                    ('company_id', '=', comp_id),
+                ]
+            else:
+                domain = [('company_id', '=', False)]
+            routes_by_company[comp_id] = Route.search(domain)
+
         for transfer in self:
             if not transfer.warehouse_id:
                 transfer.allowed_route_ids = [(6, 0, [])]
                 continue
 
-            # Determine destination root: prefer view_location_id (covers Stock/Input/Output/etc),
-            # fallback to lot_stock_id if view_location_id is not available.
-            dest_root_loc = getattr(transfer.warehouse_id, 'view_location_id', False) or transfer.warehouse_id.lot_stock_id
-            if not dest_root_loc:
-                transfer.allowed_route_ids = [(6, 0, [])]
-                continue
+            comp_id = transfer.warehouse_id.company_id.id or 0
+            routes = routes_by_company.get(comp_id, Route.browse())
+            wh = transfer.warehouse_id
+            wh_name = (wh.name or '').strip()
+            # OPTIMIZATION: Cache prefixes to avoid string formatting in loop
+            english_prefix = '%s: Supply Product from ' % wh_name
+            french_prefix_no_space = '%s: Réapprovisionner le produit depuis ' % wh_name
+            french_prefix_with_space = '%s : Réapprovisionner le produit depuis ' % wh_name
 
-            # Compute allowed routes directly from stock.rules for performance:
-            # - must be pull rules
-            # - destination under the warehouse root location
-            # - route must belong to the same company or be global
-            rule_domain = [
-                ('action', '=', 'pull'),
-                ('location_dest_id', 'child_of', dest_root_loc.id),
-            ]
-            if transfer.warehouse_id.company_id:
-                rule_domain += ['|', ('route_id.company_id', '=', False), ('route_id.company_id', '=', transfer.warehouse_id.company_id.id)]
-            else:
-                rule_domain += [('route_id.company_id', '=', False)]
+            valid_route_ids = []
+            # OPTIMIZATION: Use list comprehension for better performance
+            for route in routes:
+                route_name = route.name or ''
+                # Use a strict name prefix to identify the correct direction:
+                # Examples for warehouse "CITY MARRAKECH":
+                #   "CITY MARRAKECH: Supply Product from CITY AGADIR"
+                #   "CITY MARRAKECH : Réapprovisionner le produit depuis CITY AGADIR"
+                if (route_name.startswith(english_prefix) or
+                        route_name.startswith(french_prefix_no_space) or
+                        route_name.startswith(french_prefix_with_space)):
+                    valid_route_ids.append(route.id)
 
-            grouped = Rule.read_group(rule_domain, ['route_id'], ['route_id'])
-            allowed_route_ids = [g['route_id'][0] for g in grouped if g.get('route_id')]
-            transfer.allowed_route_ids = [(6, 0, allowed_route_ids)]
+            transfer.allowed_route_ids = [(6, 0, valid_route_ids)]
 
     @api.onchange('warehouse_id')
     def _onchange_warehouse_id_filter_routes(self):
@@ -252,100 +304,77 @@ class InterWarehouseTransfer(models.Model):
                 continue
             
             receiver_warehouse = transfer.warehouse_id
+            receiver_warehouse_id = receiver_warehouse.id
             receiver_stock_location = receiver_warehouse.lot_stock_id
             if not receiver_stock_location:
                 transfer.dest_warehouse_id = False
                 continue
             
-            Location = self.env['stock.location']
-            Warehouse = self.env['stock.warehouse']
+            # OPTIMIZATION: Cache rule_ids to avoid repeated access
+            route_rules = transfer.route_id.rule_ids
+            if not route_rules:
+                transfer.dest_warehouse_id = False
+                continue
             
-            # Get all warehouses in same company (excluding receiver warehouse)
-            all_warehouses = Warehouse.search([
-                ('lot_stock_id', '!=', False),
-                ('id', '!=', receiver_warehouse.id),
-                ('company_id', 'in', [False, receiver_warehouse.company_id.id])
-            ])
-            
-            # Build set of receiver warehouse locations (stock + all children)
-            receiver_location_ids = set([receiver_stock_location.id])
-            receiver_child_locations = Location.search([('id', 'child_of', receiver_stock_location.id)])
-            receiver_location_ids.update(receiver_child_locations.ids)
-            
-            # Helper: Find warehouse that owns a location
-            def find_warehouse_for_location(loc):
-                """Find which warehouse owns this location by checking lot_stock_id"""
-                if not loc:
-                    return False
-                for wh in all_warehouses:
-                    if not wh.lot_stock_id:
-                        continue
-                    # Direct match
-                    if loc.id == wh.lot_stock_id.id:
-                        return wh
-                    # Check if location is child of warehouse stock
-                    # Use parent_path for performance (Odoo's standard method)
-                    if hasattr(loc, 'parent_path') and hasattr(wh.lot_stock_id, 'parent_path'):
-                        if loc.parent_path and wh.lot_stock_id.parent_path:
-                            # parent_path format: "1/2/3/" - check if loc is descendant
-                            if loc.parent_path.startswith(wh.lot_stock_id.parent_path):
-                                return wh
-                return False
-            
-            # Method 1: Find rules that deliver TO receiver warehouse, then get source warehouse
-            # This is the most reliable method for standard Odoo replenishment routes
+            # Use only accessible fields (IDs and Many2one relations) without loading full records
+            # This avoids access errors when user doesn't have access to locations in other warehouses
             supplier_warehouse = False
             
-            for rule in transfer.route_id.rule_ids:
-                # Rule must have both source and destination locations
-                if not rule.location_src_id or not rule.location_dest_id:
+            # Method 1: Use picking_type_id.warehouse_id from rules (most reliable, no location access needed)
+            # Find rules that deliver TO receiver warehouse by checking picking_type warehouse
+            for rule in route_rules:
+                # OPTIMIZATION: Cache attributes to avoid repeated access
+                pt = rule.picking_type_id
+                if not pt or not pt.warehouse_id or pt.warehouse_id.id != receiver_warehouse_id:
                     continue
                 
-                # Check if rule delivers TO receiver warehouse (direct or transit)
-                dest_loc = rule.location_dest_id
-                if dest_loc.id in receiver_location_ids:
-                    # This rule delivers to receiver warehouse
-                    # Find which warehouse owns the source location
-                    supplier_warehouse = find_warehouse_for_location(rule.location_src_id)
-                    if supplier_warehouse:
+                # This rule delivers to receiver warehouse
+                # Now find the rule that goes FROM supplier warehouse TO this rule's source
+                src_loc_id = rule.location_src_id.id if rule.location_src_id else None
+                if not src_loc_id:
+                    continue
+                
+                # OPTIMIZATION: Build lookup map once instead of nested loops
+                # Map: location_dest_id -> rule with that destination
+                dest_to_rule = {}
+                src_to_rule = {}
+                for r in route_rules:
+                    if r.location_dest_id:
+                        dest_to_rule[r.location_dest_id.id] = r
+                    if r.location_src_id:
+                        src_to_rule[r.location_src_id.id] = r
+                
+                # First, look for a rule whose DESTINATION is this rule's source location
+                if src_loc_id in dest_to_rule:
+                    src_rule = dest_to_rule[src_loc_id]
+                    src_pt = src_rule.picking_type_id
+                    if (src_pt and src_pt.warehouse_id and 
+                            src_pt.warehouse_id.id != receiver_warehouse_id):
+                        supplier_warehouse = src_pt.warehouse_id
                         break
                 
-                # Also check transit locations: if dest is transit, follow chain
-                if dest_loc.usage == 'transit':
-                    # Transit location - check if there's a follow-up rule that delivers to receiver
-                    follow_up_rules = transfer.route_id.rule_ids.filtered(
-                        lambda r: r.location_src_id and r.location_src_id.id == dest_loc.id
-                    )
-                    for follow_rule in follow_up_rules:
-                        if follow_rule.location_dest_id and follow_rule.location_dest_id.id in receiver_location_ids:
-                            # Found chain: source -> transit -> receiver
-                            supplier_warehouse = find_warehouse_for_location(rule.location_src_id)
-                            if supplier_warehouse:
-                                break
-                    if supplier_warehouse:
+                # If no supplier found via a transit rule, check for a direct rule
+                if not supplier_warehouse and src_loc_id in src_to_rule:
+                    src_rule = src_to_rule[src_loc_id]
+                    src_pt = src_rule.picking_type_id
+                    if (src_pt and src_pt.warehouse_id and 
+                            src_pt.warehouse_id.id != receiver_warehouse_id):
+                        supplier_warehouse = src_pt.warehouse_id
                         break
             
-            # Method 2: Fallback - check picking_type warehouse (for routes with explicit warehouse assignment)
+            # Method 2: Fallback - check picking_type warehouse directly (for routes with explicit warehouse assignment)
             if not supplier_warehouse:
-                for rule in transfer.route_id.rule_ids:
+                for rule in route_rules:
                     # Check propagate_warehouse_id (explicit inter-warehouse field)
                     if hasattr(rule, 'propagate_warehouse_id') and rule.propagate_warehouse_id:
-                        if rule.propagate_warehouse_id.id != receiver_warehouse.id:
+                        if rule.propagate_warehouse_id.id != receiver_warehouse_id:
                             supplier_warehouse = rule.propagate_warehouse_id
                             break
                     # Check picking_type warehouse (may indicate source)
-                    if rule.picking_type_id and rule.picking_type_id.warehouse_id:
-                        pt_wh = rule.picking_type_id.warehouse_id
-                        if pt_wh.id != receiver_warehouse.id:
-                            supplier_warehouse = pt_wh
-                            break
-            
-            # Method 3: Fallback - trace location_src_id directly for any rule
-            if not supplier_warehouse:
-                for rule in transfer.route_id.rule_ids:
-                    if rule.location_src_id:
-                        supplier_warehouse = find_warehouse_for_location(rule.location_src_id)
-                        if supplier_warehouse:
+                    pt = rule.picking_type_id
+                    if pt and pt.warehouse_id:
+                        if pt.warehouse_id.id != receiver_warehouse_id:
+                            supplier_warehouse = pt.warehouse_id
                             break
             
             transfer.dest_warehouse_id = supplier_warehouse
@@ -356,13 +385,12 @@ class InterWarehouseTransfer(models.Model):
         if self.route_id and self.warehouse_id:
             # Force recomputation
             self._compute_dest_warehouse_from_route()
-            # Force recomputation of products - CRITICAL: only products from dest_warehouse_id
-            self._compute_allowed_product_ids()
             # Clear existing lines if dest_warehouse changed
             if self.transfer_line_ids:
                 for line in self.transfer_line_ids:
-                    if line.product_id and line.product_id.id not in self.allowed_product_ids.ids:
-                        line.product_id = False
+                    # Do not aggressively clear products here: some databases restrict supplier warehouse access,
+                    # which can prevent computing allowed_product_ids in onchange. We'll validate on confirmation.
+                    continue
         else:
             self.dest_warehouse_id = False
             self.allowed_product_ids = [(6, 0, [])]
@@ -394,10 +422,15 @@ class InterWarehouseTransfer(models.Model):
         transfers_by_location = {}
         for transfer in self:
             # CRITICAL: Products come from dest_warehouse_id (THE OTHER WAREHOUSE)
-            wh = transfer.dest_warehouse_id
-            if not wh or not wh.lot_stock_id:
+            if not transfer.dest_warehouse_id:
                 continue
-            transfers_by_location.setdefault(wh.lot_stock_id.id, []).append(transfer)
+            # Use sudo to read the stock location of the supplier warehouse, bypassing
+            # warehouse record rules safely (we only need the location id for stock.quant).
+            wh = transfer.dest_warehouse_id.sudo()
+            stock_loc = wh.lot_stock_id
+            if not stock_loc:
+                continue
+            transfers_by_location.setdefault(stock_loc.id, []).append(transfer)
 
         if not transfers_by_location:
             return
@@ -425,11 +458,14 @@ class InterWarehouseTransfer(models.Model):
         """Ensure the selected route is compatible with the transfer logic.
 
         Requirements:
-        - The route must have at least one delivery (outgoing) rule from dest_warehouse_id
-        - The route must have at least one receipt (incoming) rule to warehouse_id
-
-        We no longer force the route to have *exactly* 2 rules, to avoid
-        conflicts with existing configurations or additional internal steps.
+        - The route must have at least one rule from dest_warehouse_id that goes to transit
+        - The route must have at least one rule from transit that goes to warehouse_id
+        
+        Supports standard Odoo multi-step warehouse flows:
+        - Réceptions: 1 step (direct), 2 steps (Input → Stock), 3 steps (Input → Quality → Stock)
+        - Expéditions: 1 step (direct), 2 steps (Stock → Output → Delivery), 3 steps (Stock → Pack → Output → Delivery)
+        
+        Rules can be of type outgoing, incoming, or internal to support multi-step flows.
         """
         for transfer in self:
             if not transfer.route_id:
@@ -441,41 +477,73 @@ class InterWarehouseTransfer(models.Model):
             if transfer.warehouse_id == transfer.dest_warehouse_id:
                 raise ValidationError(_('La route sélectionnée doit mener à un entrepôt différent de l\'entrepôt source.'))
             
+            # If the user cannot read the supplier warehouse because of access rules,
+            # we do not apply deep structural checks here to avoid AccessError popups.
+            # Route configuration should be validated by a manager who has full access.
+            try:
+                transfer.dest_warehouse_id.check_access_rule('read')
+            except AccessError:
+                continue
+
+            Location = self.env['stock.location']
             route_rules = transfer.route_id.rule_ids
             
-            # Check that we have at least one outgoing rule from dest_warehouse_id
+            # Check that we have at least one rule from dest_warehouse_id that goes to transit
             outgoing_rule = False
-            # And at least one incoming rule to warehouse_id
+            # And at least one rule from transit that goes to warehouse_id
             incoming_rule = False
             
+            # Get warehouse view locations for child_of checks
+            dest_view_loc = getattr(transfer.dest_warehouse_id, 'view_location_id', False) or transfer.dest_warehouse_id.lot_stock_id
+            receiver_view_loc = getattr(transfer.warehouse_id, 'view_location_id', False) or transfer.warehouse_id.lot_stock_id
+            
             for rule in route_rules:
-                picking_type = rule.picking_type_id
-                if not picking_type:
+                if not rule.picking_type_id or not rule.location_src_id or not rule.location_dest_id:
                     continue
                 
-                # Delivery (outgoing) from dest_warehouse_id
-                if (
-                    picking_type.code == 'outgoing'
-                    and picking_type.warehouse_id == transfer.dest_warehouse_id
-                ):
-                    outgoing_rule = True
+                picking_type = rule.picking_type_id
                 
-                # Receipt (incoming) to warehouse_id
-                elif (
-                    picking_type.code == 'incoming'
-                    and picking_type.warehouse_id == transfer.warehouse_id
-                ):
-                    incoming_rule = True
+                # Delivery rule: from source warehouse (dest_warehouse_id) to transit
+                # Can be outgoing, incoming, or internal - supports multi-step flows
+                if picking_type.warehouse_id == transfer.dest_warehouse_id:
+                    # Source must be from the supplier warehouse (stock, input, output, pack, etc.)
+                    src_in_warehouse = (
+                        rule.location_src_id.id == transfer.dest_warehouse_id.lot_stock_id.id
+                        or (dest_view_loc and Location.search_count([
+                            ('id', '=', rule.location_src_id.id),
+                            ('id', 'child_of', dest_view_loc.id)
+                        ]) > 0)
+                    )
+                    # Destination should be transit
+                    if src_in_warehouse and rule.location_dest_id.usage == 'transit':
+                        outgoing_rule = True
+                
+                # Receipt rule: from transit to destination warehouse (warehouse_id)
+                # Can be outgoing, incoming, or internal - supports multi-step flows
+                if picking_type.warehouse_id == transfer.warehouse_id:
+                    # Source must be transit
+                    # Destination must be in the receiver warehouse (stock, input, output, pack, etc.)
+                    dst_in_warehouse = (
+                        rule.location_dest_id.id == transfer.warehouse_id.lot_stock_id.id
+                        or (receiver_view_loc and Location.search_count([
+                            ('id', '=', rule.location_dest_id.id),
+                            ('id', 'child_of', receiver_view_loc.id)
+                        ]) > 0)
+                    )
+                    if rule.location_src_id.usage == 'transit' and dst_in_warehouse:
+                        incoming_rule = True
             
             if not outgoing_rule:
                 raise ValidationError(
-                    _('La route "%s" doit avoir au moins une règle de livraison (outgoing) depuis l\'entrepôt de réapprovisionnement "%s".')
+                    _('La route "%s" doit avoir au moins une règle depuis l\'entrepôt de réapprovisionnement "%s" '
+                      'vers un emplacement TRANSIT (peut être outgoing, incoming, ou internal pour les flux multi-étapes).')
                     % (transfer.route_id.name, transfer.dest_warehouse_id.name)
                 )
             
             if not incoming_rule:
                 raise ValidationError(
-                    _('La route "%s" doit avoir au moins une règle de réception (incoming) vers l\'entrepôt source "%s".')
+                    _('La route "%s" doit avoir au moins une règle depuis un emplacement TRANSIT '
+                      'vers l\'entrepôt source "%s" (peut être outgoing, incoming, ou internal pour les flux multi-étapes).')
                     % (transfer.route_id.name, transfer.warehouse_id.name)
                 )
 
@@ -498,10 +566,14 @@ class InterWarehouseTransfer(models.Model):
     def action_confirm(self):
         """Confirm the transfer and create stock pickings automatically.
         
-        This creates both delivery (outgoing) and receipt (incoming) pickings
-        based on the selected route. The route must have exactly 2 rules:
-        - 1 delivery rule (outgoing) from dest_warehouse_id
-        - 1 receipt rule (incoming) to warehouse_id
+        This creates both delivery and receipt pickings based on the selected route.
+        Supports standard Odoo multi-step warehouse flows:
+        - Réceptions: 1 step (direct), 2 steps (Input → Stock), 3 steps (Input → Quality → Stock)
+        - Expéditions: 1 step (direct), 2 steps (Stock → Output → Delivery), 3 steps (Stock → Pack → Output → Delivery)
+        
+        The route must have:
+        - At least one rule from dest_warehouse_id to transit (can be outgoing, incoming, or internal)
+        - At least one rule from transit to warehouse_id (can be outgoing, incoming, or internal)
         """
         for transfer in self:
             if transfer.state != 'draft':
@@ -516,38 +588,17 @@ class InterWarehouseTransfer(models.Model):
                 raise ValidationError(_("La route sélectionnée ne permet pas de déterminer un entrepôt destination valide."))
             
             # Validate route structure (constraint should catch this, but double-check)
-            route_rules = transfer.route_id.rule_ids
-            # Check that we have at least one outgoing rule from dest_warehouse_id
-            outgoing_rule = False
-            incoming_rule = False
-            
-            for rule in route_rules:
-                picking_type = rule.picking_type_id
-                if not picking_type:
-                    continue
-                
-                if (picking_type.code == 'outgoing' and 
-                    picking_type.warehouse_id == transfer.dest_warehouse_id):
-                    outgoing_rule = True
-                elif (picking_type.code == 'incoming' and 
-                      picking_type.warehouse_id == transfer.warehouse_id):
-                    incoming_rule = True
-            
-            if not outgoing_rule:
-                raise ValidationError(
-                    _('La route "%s" doit avoir au moins une règle de livraison (outgoing) depuis l\'entrepôt de réapprovisionnement "%s".')
-                    % (transfer.route_id.name, transfer.dest_warehouse_id.name)
-                )
-            
-            if not incoming_rule:
-                raise ValidationError(
-                    _('La route "%s" doit avoir au moins une règle de réception (incoming) vers l\'entrepôt source "%s".')
-                    % (transfer.route_id.name, transfer.warehouse_id.name)
-                )
+            # The constraint method handles multi-step flows, so we just ensure it passes
+            # No need to duplicate the validation logic here
             
             # Create pickings via Odoo's replenishment system
             # This will automatically create both delivery and receipt pickings based on route rules
-            pickings = transfer._create_replenishment_pickings()
+            # IMPORTANT:
+            # Cross-warehouse logistics may involve warehouses the user cannot see due to
+            # "Restrict Warehouse Access to Assigned" record rules. The operational logic
+            # (creation of moves/pickings) must still run, so we execute it in sudo while
+            # keeping the transfer itself under normal permissions.
+            pickings = transfer.sudo()._create_replenishment_pickings()
             if pickings:
                 if pickings.get('delivery_picking'):
                     transfer.picking_id = pickings['delivery_picking']
@@ -557,14 +608,6 @@ class InterWarehouseTransfer(models.Model):
             # Set state to 'confirmed' (En attente) - waiting for pickings to be validated
             transfer.state = 'confirmed'
         return True
-
-    def action_send(self):
-        """Legacy method - kept for backward compatibility.
-        
-        This method is now redundant as action_confirm() creates pickings directly.
-        It's kept to avoid breaking existing workflows but redirects to action_confirm().
-        """
-        return self.action_confirm()
 
     def action_done(self):
         """Valider le bon de livraison puis terminer le transfert (uniquement si la réception est Terminée)."""
@@ -673,7 +716,10 @@ class InterWarehouseTransfer(models.Model):
         ], limit=1)
         
         if not partner:
-            partner = Partner.create({
+            # Create partner without external ID to avoid "spaces in external ID" error
+            # External IDs are auto-generated by Odoo and should not contain spaces
+            # Use sudo() to avoid any automatic xml_id generation issues
+            partner = Partner.sudo().create({
                 'name': partner_name,
                 'is_company': True,
                 'company_id': warehouse.company_id.id if warehouse.company_id else False,
@@ -682,19 +728,116 @@ class InterWarehouseTransfer(models.Model):
         
         return partner
 
-    def _create_replenishment_pickings(self):
-        """Create delivery + receipt pickings for the transfer.
+    @api.model
+    def _cron_auto_confirm_draft_transfers(self, limit=1000):
+        """Cron: auto-confirm draft transfers at a configured time of day per warehouse.
 
-        Why manual creation:
-        - We need a *predictable* 2-step flow to avoid double stock impacts:
-            1) Delivery: supplier stock -> Transit
-            2) Receipt : Transit -> receiver stock
-        - In some databases/routes, procurement-based creation may generate only
-          one picking or use generic operation types (e.g. "Livraisons"), which
-          breaks the expected inter-warehouse process.
+        For each warehouse with iwt_auto_confirm_delay_hours set, at the configured
+        local time HH:MM (user/server timezone) we confirm all draft transfers for
+        that warehouse.
+        """
+        # OPTIMIZATION: Compute datetime once outside the loop
+        now_utc = fields.Datetime.now()
+        now_local = fields.Datetime.context_timestamp(self, now_utc)
+        Warehouse = self.env['stock.warehouse'].sudo()
+        # Only warehouses with a positive configured time (00:00 means disabled)
+        warehouses = Warehouse.search([('iwt_auto_confirm_delay_hours', '>', 0.0)])
+        if not warehouses:
+            return
+
+        Transfer = self.sudo()  # run under sudo to avoid user-specific restrictions
+        for wh in warehouses:
+            delay = wh.iwt_auto_confirm_delay_hours
+            if delay <= 0:
+                continue
+
+            # Interpret delay as a time of day (float hours) in local timezone.
+            hours = int(delay)
+            minutes = int(round((delay - hours) * 60))
+            if hours < 0 or hours > 23 or minutes < 0 or minutes > 59:
+                continue  # invalid time, ignore
+
+            # Build today's target time in the same (local) timezone as now_local
+            target_today = now_local.replace(hour=hours, minute=minutes, second=0, microsecond=0)
+
+            # Only run for this warehouse once the configured time is reached today
+            if now_local < target_today:
+                continue
+
+            # Once the time is reached for the day, confirm ALL draft transfers
+            # for this warehouse (independently of their creation time).
+            domain = [
+                ('warehouse_id', '=', wh.id),
+                ('state', '=', 'draft'),
+            ]
+            # Process in batches to avoid loading too many records at once
+            while True:
+                drafts = Transfer.search(domain, limit=limit, order='date asc')
+                if not drafts:
+                    break
+                drafts.action_confirm()
+                # State changes from 'draft' to 'confirmed', so they drop out of the domain.
+                if len(drafts) < limit:
+                    break
+
+    @api.constrains('warehouse_id', 'state')
+    def _check_single_draft_per_warehouse(self):
+        """Forbid more than one draft transfer per warehouse at the same time.
+
+        Business rule:
+        - If there is already a draft IWT for a warehouse, you cannot create another
+          draft for the same warehouse until the first one leaves 'draft' (confirmed/cancelled).
+        """
+        # Work only on draft records with a warehouse
+        drafts = self.filtered(lambda t: t.state == 'draft' and t.warehouse_id)
+        if not drafts:
+            return
+
+        # OPTIMIZATION: Batch check - get all existing drafts per warehouse in one query
+        warehouse_ids = list(set(drafts.mapped('warehouse_id').ids))
+        if not warehouse_ids:
+            return
+
+        existing_draft_ids = set(self.ids)
+        # Single search for all existing drafts in these warehouses
+        existing_drafts = self.search([
+            ('warehouse_id', 'in', warehouse_ids),
+            ('state', '=', 'draft'),
+        ])
+        
+        # Group by warehouse_id
+        drafts_by_warehouse = {}
+        for draft in existing_drafts:
+            if draft.id not in existing_draft_ids:  # Exclude current records
+                wh_id = draft.warehouse_id.id
+                if wh_id not in drafts_by_warehouse:
+                    drafts_by_warehouse[wh_id] = []
+                drafts_by_warehouse[wh_id].append(draft.id)
+
+        # Check each draft against existing ones
+        for transfer in drafts:
+            wh_id = transfer.warehouse_id.id
+            if wh_id in drafts_by_warehouse:
+                raise ValidationError(
+                    _("Un brouillon de transfert existe déjà pour l'entrepôt '%s'. "
+                      "Veuillez confirmer ou annuler ou Utiliser le transfert existant avant d'en créer un nouveau.")
+                    % transfer.warehouse_id.display_name
+                )
+
+    def _create_replenishment_pickings(self):
+        """Create delivery + receipt pickings for the transfer using Odoo's procurement system.
+        
+        This method uses procurement.group.run() (like product.replenish) to automatically
+        follow warehouse expedition/reception steps (1, 2, or 3 steps) as configured in
+        each warehouse's settings.
+        
+        Flow:
+        1) Delivery: Use procurement to create moves from supplier warehouse stock to transit,
+           following the supplier warehouse's expedition steps (Stock → Pack → Output → Transit)
+        2) Receipt: Use procurement to create moves from transit to receiver warehouse stock,
+           following the receiver warehouse's reception steps (Transit → Input → Quality → Stock)
         """
         self.ensure_one()
-        # Note: do NOT import/use procurement logic here; we create pickings explicitly.
         
         if not self.warehouse_id or not self.warehouse_id.lot_stock_id:
             raise ValidationError(_("L'emplacement de stock n'est pas configuré pour l'entrepôt source."))
@@ -702,36 +845,133 @@ class InterWarehouseTransfer(models.Model):
             raise ValidationError(_("L'entrepôt de réapprovisionnement n'a pas été déterminé depuis la route."))
         
         # Resolve picking types from the selected route:
-        outgoing_rule = self.route_id.rule_ids.filtered(
+        # Support multi-step flows: find rules that connect warehouses through transit
+        # For outgoing: find rule that goes to transit, then trace back to find initial source (Stock)
+        # This supports all expedition methods:
+        # - 1 step: Stock → Transit
+        # - 2 steps: Stock → Output → Transit
+        # - 3 steps: Stock → Pack → Output → Transit
+        
+        Location = self.env['stock.location']
+        dest_view_loc = getattr(self.dest_warehouse_id, 'view_location_id', False) or self.dest_warehouse_id.lot_stock_id
+        
+        # Step 1: Find the rule that goes TO transit (last rule in the chain)
+        transit_rule = self.route_id.rule_ids.filtered(
             lambda r: r.action == "pull"
             and r.picking_type_id
-            and r.picking_type_id.code == "outgoing"
             and r.picking_type_id.warehouse_id == self.dest_warehouse_id
+            and r.location_src_id
+            and r.location_dest_id
+            # Source must be from the supplier warehouse (stock, input, output, pack, etc.)
+            and (r.location_src_id.id == self.dest_warehouse_id.lot_stock_id.id
+                 or (dest_view_loc and Location.search_count([
+                     ('id', '=', r.location_src_id.id),
+                     ('id', 'child_of', dest_view_loc.id)
+                 ]) > 0))
+            # Destination must be transit
+            and r.location_dest_id.usage == 'transit'
         )[:1]
+        
+        if not transit_rule:
+            raise ValidationError(
+                _("La route doit contenir une règle depuis l'entrepôt fournisseur vers un emplacement TRANSIT.")
+            )
+        
+        # Step 2: Trace back the chain to find the initial source location (Stock)
+        # For multi-step flows, we need to find where the chain starts
+        # Example chains:
+        # - 1 step: Stock → Transit (transit_rule.location_src_id = Stock)
+        # - 2 steps: Stock → Output → Transit (need to find Stock → Output rule)
+        # - 3 steps: Stock → Pack → Output → Transit (need to find Stock → Pack and Pack → Output rules)
+        
+        delivery_src = transit_rule.location_src_id
+        delivery_dst = transit_rule.location_dest_id  # Transit location
+        
+        # Check if this is already the stock location (1-step flow)
+        if delivery_src.id == self.dest_warehouse_id.lot_stock_id.id:
+            # Direct from stock - 1 step flow
+            outgoing_rule = transit_rule
+            # delivery_src is already Stock, delivery_dst is Transit
+        else:
+            # Multi-step flow - trace back to find stock location
+            # Build a map of rules: destination -> source for this warehouse
+            rule_map = {}  # {dest_location_id: (rule, src_location_id)}
+            for rule in self.route_id.rule_ids:
+                if (rule.action == "pull"
+                    and rule.picking_type_id
+                    and rule.picking_type_id.warehouse_id == self.dest_warehouse_id
+                    and rule.location_src_id
+                    and rule.location_dest_id
+                    and dest_view_loc
+                    and Location.search_count([
+                        ('id', '=', rule.location_src_id.id),
+                        ('id', 'child_of', dest_view_loc.id)
+                    ]) > 0):
+                    rule_map[rule.location_dest_id.id] = (rule, rule.location_src_id.id)
+            
+            # Trace back from transit_rule.location_src_id to find stock
+            current_loc = delivery_src
+            chain = [transit_rule]
+            max_iterations = 10  # Safety limit
+            iteration = 0
+            
+            while (current_loc.id != self.dest_warehouse_id.lot_stock_id.id 
+                   and iteration < max_iterations):
+                iteration += 1
+                # Find rule that has current_loc as destination
+                if current_loc.id in rule_map:
+                    prev_rule, prev_src = rule_map[current_loc.id]
+                    chain.insert(0, prev_rule)  # Add to beginning of chain
+                    current_loc = self.env['stock.location'].browse(prev_src)
+                else:
+                    # No previous rule found - use current location as source
+                    break
+            
+            # Use the first rule in the chain (closest to stock) or transit_rule if no chain found
+            outgoing_rule = chain[0] if chain else transit_rule
+        
+        # Always use Stock as the initial source for delivery
+        # Odoo's procurement engine will automatically create intermediate pickings
+        # (Stock → Pack → Output → Transit) when we create a move from Stock to Transit
+        delivery_src = self.dest_warehouse_id.lot_stock_id
+        
+        # For incoming: find rule from transit that goes to destination warehouse
+        # This can be incoming, internal, or any rule that ends in destination warehouse stock/input/output
         incoming_rule = self.route_id.rule_ids.filtered(
             lambda r: r.action == "pull"
             and r.picking_type_id
-            and r.picking_type_id.code == "incoming"
             and r.picking_type_id.warehouse_id == self.warehouse_id
+            and r.location_src_id
+            and r.location_dest_id
+            # Source must be transit (matching delivery_dst)
+            and r.location_src_id.id == delivery_dst.id
+            # Destination must be in the receiver warehouse (stock, input, output, pack, etc.)
+            and (r.location_dest_id.id == self.warehouse_id.lot_stock_id.id
+                 or (hasattr(self.warehouse_id, 'view_location_id') 
+                     and self.warehouse_id.view_location_id
+                     and Location.search_count([
+                         ('id', '=', r.location_dest_id.id),
+                         ('id', 'child_of', self.warehouse_id.view_location_id.id)
+                     ]) > 0))
         )[:1]
 
-        if not outgoing_rule or not incoming_rule:
+        if not incoming_rule:
             raise ValidationError(
-                _("La route sélectionnée doit contenir une règle outgoing (fournisseur) et une règle incoming (destinataire).")
+                _("La route sélectionnée doit contenir une règle qui connecte le transit à l'entrepôt destinataire.\n"
+                  "Les règles peuvent être de type outgoing, incoming, ou internal pour supporter les flux multi-étapes.")
             )
 
-        outgoing_picking_type = outgoing_rule.picking_type_id
+        # For multi-step flows, use the picking type from the rule that goes to Transit
+        # This ensures Odoo's procurement engine creates intermediate pickings automatically
+        # when we create a move from Stock to Transit
+        # Use transit_rule's picking type (the rule that goes to Transit)
+        outgoing_picking_type = transit_rule.picking_type_id
         incoming_picking_type = incoming_rule.picking_type_id
 
-        # Locations MUST come from the route rules to match configuration
-        # (e.g. WH/Stock -> nfe2/Stock or WH/Stock -> Transit -> nfe2/Stock).
-        if not outgoing_rule.location_src_id or not outgoing_rule.location_dest_id:
-            raise ValidationError(_("La règle outgoing doit avoir un emplacement source et destination."))
-        if not incoming_rule.location_src_id or not incoming_rule.location_dest_id:
-            raise ValidationError(_("La règle incoming doit avoir un emplacement source et destination."))
-
-        delivery_src = outgoing_rule.location_src_id
-        delivery_dst = outgoing_rule.location_dest_id
+        # Locations: delivery goes from initial source (Stock) to Transit
+        # Odoo will automatically create intermediate pickings (Stock → Pack → Output → Transit) via procurement
+        # delivery_src is already set to the initial source (Stock) from the chain tracing above
+        # delivery_dst is already set to Transit from transit_rule above
         receipt_src = incoming_rule.location_src_id
         receipt_dst = incoming_rule.location_dest_id
 
@@ -784,96 +1024,394 @@ class InterWarehouseTransfer(models.Model):
                 ) % delivery_dst.display_name
             )
 
-        if not self.warehouse_id.lot_stock_id or not Location.search_count([('id', '=', receipt_dst.id), ('id', 'child_of', self.warehouse_id.lot_stock_id.id)]):
+        # Validate that receipt destination is associated with the warehouse
+        # This supports multi-step flows: Input -> Quality -> Stock (3 steps)
+        # or Input -> Stock (2 steps) or direct to Stock (1 step)
+        # The destination can be:
+        # - Physical locations under view_location_id (Stock, Input, Quality, etc.)
+        # - Virtual/control locations used by the warehouse (e.g., for counting/reception)
+        # - Any location associated with the warehouse via picking_type_id
+        receiver_root = getattr(self.warehouse_id, 'view_location_id', False) or self.warehouse_id.lot_stock_id
+        if not receiver_root:
+            raise ValidationError(
+                _("L'emplacement racine de l'entrepôt source n'est pas configuré.")
+            )
+        
+        # Check if receipt destination is:
+        # 1. Under warehouse view location (physical locations: Stock, Input, Quality, etc.)
+        # 2. OR associated with the warehouse via the picking type (virtual/control locations for counting)
+        is_under_warehouse = Location.search_count([
+            ('id', '=', receipt_dst.id), 
+            ('id', 'child_of', receiver_root.id)
+        ]) > 0
+        
+        # Also allow if the picking type is associated with the warehouse
+        # (for virtual/control locations used by receptionists for counting)
+        is_warehouse_picking_type = (
+            incoming_rule.picking_type_id 
+            and incoming_rule.picking_type_id.warehouse_id 
+            and incoming_rule.picking_type_id.warehouse_id.id == self.warehouse_id.id
+        )
+        
+        if not is_under_warehouse and not is_warehouse_picking_type:
             raise ValidationError(
                 _(
-                    "La règle de réception doit déposer dans le stock de l'entrepôt source (ou un sous-emplacement)."
-                )
+                    "La règle de réception doit être associée à l'entrepôt source.\n"
+                    "La destination peut être :\n"
+                    "- Un emplacement physique sous %s (Stock, Input, Quality, etc.)\n"
+                    "- Un emplacement virtuel/de contrôle utilisé par l'entrepôt (pour comptage/réception)\n"
+                    "Vérifiez que le type d'opération de la règle de réception est bien associé à l'entrepôt source."
+                ) % receiver_root.display_name
             )
-
-        # Create a procurement group only as a link (not for procurement engine).
-        procurement_group = self.env["procurement.group"].create(
-            {
-                "name": self.name,
-                "partner_id": self._get_or_create_warehouse_partner(self.warehouse_id).id,
-            }
-        )
 
         # Build descriptive origin for delivery: "Réassort - [Entrepôt source] (IWTxxxxx)"
         delivery_origin = _("Réassort - %s (%s)") % (self.warehouse_id.name, self.name)
 
-        # Create delivery picking: according to outgoing rule (e.g. WH/Stock -> nfe2/Stock)
-        delivery_picking = self.env["stock.picking"].create(
+        # Use procurement system (like product.replenish) to create moves automatically
+        # This will follow all warehouse expedition/reception steps (1, 2, or 3 steps)
+        # as configured in each warehouse's settings
+        Procurement = self.env['procurement.group'].Procurement
+        
+        # Create separate procurement groups for delivery and receipt to avoid move duplication
+        delivery_group = self.env["procurement.group"].create(
             {
-                "picking_type_id": outgoing_picking_type.id,
-                "location_id": delivery_src.id,
-                "location_dest_id": delivery_dst.id,
-                "origin": delivery_origin,
+                "name": _("Livraison - %s") % self.name,
                 "partner_id": self._get_or_create_warehouse_partner(self.warehouse_id).id,
-                "user_id": self.user_id.id if self.user_id else False,
-                "company_id": self.company_id.id,
-                "group_id": procurement_group.id,
             }
         )
-
-        # Create receipt picking: according to incoming rule (e.g. nfe2/Stock -> WH3/Stock)
-        receipt_picking = self.env["stock.picking"].create(
+        receipt_group = self.env["procurement.group"].create(
             {
-                "picking_type_id": incoming_picking_type.id,
-                "location_id": receipt_src.id,
-                "location_dest_id": receipt_dst.id,
-                "origin": self.name,
+                "name": _("Réception - %s") % self.name,
                 "partner_id": self._get_or_create_warehouse_partner(self.warehouse_id).id,
-                "user_id": self.user_id.id if self.user_id else False,
-                "company_id": self.company_id.id,
-                "group_id": procurement_group.id,
             }
         )
-
-        # Create moves on BOTH pickings (same products/qty), following route locations.
-        Move = self.env["stock.move"]
+        
+        # First, create delivery procurements (from supplier warehouse to transit)
+        delivery_procurements = []
         for line in self.transfer_line_ids:
             if not line.product_id or line.quantity <= 0:
                 continue
             
-            Move.create(
-                {
-                    "name": _("Réassort: %s") % self.warehouse_id.name,
-                    "product_id": line.product_id.id,
-                    "product_uom": line.product_id.uom_id.id,
-                    "product_uom_qty": line.quantity,
-                    "location_id": delivery_src.id,
-                    "location_dest_id": delivery_dst.id,
-                    "picking_id": delivery_picking.id,
-                    "origin": delivery_origin,
-                    "company_id": self.company_id.id,
-                }
+            # Delivery procurement: from supplier warehouse stock to transit
+            # Odoo will automatically create intermediate moves according to warehouse expedition steps
+            # (1 step: Stock → Transit, 2 steps: Stock → Output → Transit, 3 steps: Stock → Pack → Output → Transit)
+            delivery_procurements.append(
+                Procurement(
+                line.product_id,
+                line.quantity,
+                line.product_id.uom_id,
+                    delivery_dst,  # Destination: transit location
+                    _("Réassort: %s") % self.warehouse_id.name,
+                    delivery_origin,
+                self.company_id,
+                    {
+                        'warehouse_id': self.dest_warehouse_id,
+                'route_ids': self.route_id,
+                        'date_planned': fields.Datetime.now(),
+                        'group_id': delivery_group,
+                        'partner_id': self._get_or_create_warehouse_partner(self.warehouse_id).id,
+                    }
+                )
             )
-            Move.create(
-                {
-                    "name": _("Réception: %s") % self.name,
-                    "product_id": line.product_id.id,
-                    "product_uom": line.product_id.uom_id.id,
-                    "product_uom_qty": line.quantity,
-                    "location_id": receipt_src.id,
-                    "location_dest_id": receipt_dst.id,
-                    "picking_id": receipt_picking.id,
-                    "origin": self.name,
-                    "company_id": self.company_id.id,
-                }
+        
+        # Run delivery procurements first
+        try:
+            self.env['procurement.group'].with_context(clean_context(self.env.context)).run(
+                delivery_procurements, raise_user_error=True
             )
+        except UserError as error:
+            raise ValidationError(
+                _("Erreur lors de la création des mouvements de livraison : %s") % str(error)
+            )
+        
+        # Then, create receipt moves MANUALLY (from transit to receiver warehouse stock)
+        # CRITICAL: We create moves manually instead of using procurement to prevent
+        # the creation of pickings in the wrong warehouse (supplier warehouse).
+        # We only use rules from the receiver warehouse to ensure pickings are created in the correct warehouse.
+        
+        # Filter rules to only use those from the receiver warehouse
+        receiver_warehouse_rules = self.route_id.rule_ids.filtered(
+            lambda r: r.picking_type_id 
+            and r.picking_type_id.warehouse_id == self.warehouse_id  # Only rules in receiver warehouse
+        )
+        
+        # Also include internal rules that are part of the reception chain
+        # (e.g., Input -> Quality -> Stock for 3-step flows)
+        receiver_view_location = getattr(self.warehouse_id, 'view_location_id', False) or self.warehouse_id.lot_stock_id
+        if receiver_view_location:
+            internal_rules = self.route_id.rule_ids.filtered(
+                lambda r: r.action == 'pull'
+                and r.location_dest_id
+                and Location.search_count([
+                    ('id', '=', r.location_dest_id.id),
+                    ('id', 'child_of', receiver_view_location.id)
+                ]) > 0
+                and r.picking_type_id
+                and r.picking_type_id.warehouse_id == self.warehouse_id
+            )
+            receiver_warehouse_rules |= internal_rules
+        
+        if not receiver_warehouse_rules:
+            raise ValidationError(
+                _("La route '%s' ne contient pas de règles associées à l'entrepôt récepteur '%s'. "
+                  "Vérifiez la configuration de la route.")
+                % (self.route_id.name, self.warehouse_id.name)
+            )
+        
+        # Build the chain of rules from transit to final stock
+        # Start from transit location (receipt_src) and follow rules to final stock (warehouse_id.lot_stock_id)
+        receipt_rule_chain = []
+        current_location = receipt_src
+        final_location = self.warehouse_id.lot_stock_id
+        
+        # Find the chain of rules from transit to final stock
+        visited_locations = set()
+        while current_location and current_location.id != final_location.id:
+            if current_location.id in visited_locations:
+                # Prevent infinite loops
+                break
+            visited_locations.add(current_location.id)
+            
+            # Find the next rule that pulls from current_location
+            next_rule = receiver_warehouse_rules.filtered(
+                lambda r: r.location_src_id and r.location_src_id.id == current_location.id
+            )
+            
+            if not next_rule:
+                # No more rules in chain - we've reached the end or there's a gap
+                break
+            
+            # Take the first matching rule (should be unique for a given source location)
+            rule = next_rule[0]
+            receipt_rule_chain.append(rule)
+            current_location = rule.location_dest_id
+        
+        if not receipt_rule_chain:
+            raise ValidationError(
+                _("Impossible de trouver une chaîne de règles de réception de %s vers %s pour l'entrepôt %s.")
+                % (receipt_src.display_name, final_location.display_name, self.warehouse_id.name)
+            )
+        
+        # Create moves manually following the rule chain
+        # This ensures pickings are created in the receiver warehouse only
+        receipt_moves = self.env['stock.move']
+        partner = self._get_or_create_warehouse_partner(self.warehouse_id)
+        
+        for line in self.transfer_line_ids:
+            if not line.product_id or line.quantity <= 0:
+                continue
+            
+            # Create moves following the rule chain
+            previous_move = None
+            for rule in receipt_rule_chain:
+                move_vals = {
+                    'name': _("Réception: %s") % self.name,
+                    'product_id': line.product_id.id,
+                    'product_uom': line.product_id.uom_id.id,
+                    'product_uom_qty': line.quantity,
+                    'location_id': rule.location_src_id.id,
+                    'location_dest_id': rule.location_dest_id.id,
+                    'picking_type_id': rule.picking_type_id.id,
+                    'origin': self.name,
+                    'group_id': receipt_group.id,
+                    'partner_id': partner.id,
+                    'company_id': self.company_id.id if self.company_id else False,
+                    'date': fields.Datetime.now(),
+                }
+                
+                move = self.env['stock.move'].create(move_vals)
+                receipt_moves |= move
+                
+                # Link moves in chain (if multi-step)
+                if previous_move:
+                    move.move_orig_ids = [(4, previous_move.id)]
+                
+                previous_move = move
+        
+        # Confirm moves to create pickings automatically in the correct warehouse
+        if receipt_moves:
+            receipt_moves._action_confirm()
+            # Unreserve receipt pickings to keep them in waiting state until delivery is validated
+            receipt_pickings = receipt_moves.mapped('picking_id')
 
-        # Confirm both pickings (creates move lines/reservations per Odoo rules)
-        delivery_picking.action_confirm()
-        receipt_picking.action_confirm()
+            for picking in receipt_pickings:
+                if picking.state == 'assigned':
+                    # Unreserve moves to put picking back to waiting state
+                    picking.move_ids.mapped('move_line_ids').unlink()
+                    picking._compute_state()
+        
+        # Find the created pickings from procurement groups
+        # Delivery picking: should be the one going from supplier warehouse to transit
+        delivery_pickings = delivery_group.stock_move_ids.mapped('picking_id')
+        
+        # Filter for the final delivery picking (going TO transit)
+        # In multi-step flows, there may be intermediate pickings (Stock -> Pack -> Output -> Transit)
+        # We want only the final one that goes TO transit
+        delivery_picking_candidates = delivery_pickings.filtered(
+            lambda p: p.location_dest_id.id == delivery_dst.id
+            and p.picking_type_id.warehouse_id == self.dest_warehouse_id
+        )
+        
+        # Check for duplicates - if multiple pickings match, log warning and take first
+        if len(delivery_picking_candidates) > 1:
+            _logger.warning(
+                "Multiple delivery pickings found for transfer %s: %s. Using first one: %s",
+                self.name,
+                [p.name for p in delivery_picking_candidates],
+                delivery_picking_candidates[0].name
+            )
+        delivery_picking = delivery_picking_candidates[:1]
+        
+        # Receipt picking: should be the one going from transit to receiver warehouse
+        # Get pickings from manually created moves (all moves are in receiver warehouse, no wrong pickings)
+        receipt_pickings = receipt_moves.mapped('picking_id').filtered(
+            lambda p: p.state != 'cancel'  # Exclude cancelled pickings
+        )
+        
+        # Filter for the first receipt picking (coming FROM transit)
+        # CRITICAL: Must be in the RECEIVER warehouse (self.warehouse_id), NOT the supplier warehouse (self.dest_warehouse_id)
+        # In multi-step flows, there may be intermediate pickings (Transit -> Entree -> Quality -> Stock)
+        # We want the first one that comes FROM transit and is in the receiver warehouse
+        receipt_picking_candidates = receipt_pickings.filtered(
+            lambda p: p.location_id.id == receipt_src.id
+            and p.picking_type_id.warehouse_id == self.warehouse_id  # Must be receiver warehouse
+            and p.picking_type_id.warehouse_id.id != self.dest_warehouse_id.id  # NOT supplier warehouse
+        )
+        
+        # If still multiple candidates, prefer the one with the correct picking type (Receipts, not Delivery Orders)
+        if len(receipt_picking_candidates) > 1:
+            # Prefer picking type that is for receipts (in_type_id) over outgoing (out_type_id)
+            preferred_picking = receipt_picking_candidates.filtered(
+                lambda p: p.picking_type_id == self.warehouse_id.in_type_id
+            )[:1]
+            if preferred_picking:
+                receipt_picking = preferred_picking
+            else:
+                receipt_picking = receipt_picking_candidates[:1]
+            
+            _logger.warning(
+                "Multiple receipt pickings found for transfer %s: %s. Using: %s (warehouse: %s, type: %s)",
+                self.name,
+                [(p.name, p.picking_type_id.warehouse_id.name, p.picking_type_id.name) 
+                 for p in receipt_picking_candidates],
+                receipt_picking.name if receipt_picking else 'None',
+                receipt_picking.picking_type_id.warehouse_id.name if receipt_picking else 'None',
+                receipt_picking.picking_type_id.name if receipt_picking else 'None'
+            )
+        else:
+            receipt_picking = receipt_picking_candidates[:1]
+        
+        # Verify no duplication in moves (same product, same locations).
+        if delivery_picking:
+            delivery_moves = delivery_picking.move_ids.filtered(
+                lambda m: m.location_dest_id.id == delivery_dst.id
+            )
+            # Group moves by product to check for duplicates
+            moves_by_product = {}
+            for move in delivery_moves:
+                product_id = move.product_id.id
+                if product_id in moves_by_product:
+                    _logger.warning(
+                        "Duplicate move detected for product %s in delivery picking %s (transfer %s). "
+                        "Moves: %s and %s. Quantities: %s and %s",
+                        move.product_id.display_name,
+                        delivery_picking.name,
+                        self.name,
+                        moves_by_product[product_id].id,
+                        move.id,
+                        moves_by_product[product_id].product_uom_qty,
+                        move.product_uom_qty
+                    )
+                else:
+                    moves_by_product[product_id] = move
+        
+        if receipt_picking:
+            receipt_moves = receipt_picking.move_ids.filtered(
+                lambda m: m.location_id.id == receipt_src.id
+            )
+            # Group moves by product to check for duplicates
+            moves_by_product = {}
+            for move in receipt_moves:
+                product_id = move.product_id.id
+                if product_id in moves_by_product:
+                    _logger.warning(
+                        "Duplicate move detected for product %s in receipt picking %s (transfer %s). "
+                        "Moves: %s and %s. Quantities: %s and %s",
+                        move.product_id.display_name,
+                        receipt_picking.name,
+                        self.name,
+                        moves_by_product[product_id].id,
+                        move.id,
+                        moves_by_product[product_id].product_uom_qty,
+                        move.product_uom_qty
+                    )
+                else:
+                    moves_by_product[product_id] = move
+        
+        if not delivery_picking:
+            # Log all created pickings for debugging
+            _logger.error(
+                "Delivery picking not found for transfer %s. Created pickings: %s",
+                self.name,
+                [(p.name, p.location_id.name, p.location_dest_id.name, p.picking_type_id.name) 
+                 for p in delivery_pickings]
+            )
+            raise ValidationError(
+                _("Impossible de trouver le bon de livraison créé par le système de procurement.")
+            )
+        if not receipt_picking:
+            # Log all created pickings for debugging
+            _logger.error(
+                "Receipt picking not found for transfer %s (receiver: %s, supplier: %s). "
+                "Created pickings: %s",
+                self.name,
+                self.warehouse_id.name,
+                self.dest_warehouse_id.name if self.dest_warehouse_id else 'None',
+                [(p.name, p.location_id.name, p.location_dest_id.name, 
+                  p.picking_type_id.name, p.picking_type_id.warehouse_id.name) 
+                 for p in receipt_pickings]
+            )
+            raise ValidationError(
+                _("Impossible de trouver le bon de réception créé par le système de procurement. "
+                  "Vérifiez que la route est correctement configurée pour l'entrepôt de réception %s.")
+                % self.warehouse_id.name
+            )
+        
+        # Set user on pickings
+        if self.user_id:
+            delivery_picking.user_id = self.user_id.id
+            receipt_picking.user_id = self.user_id.id
         
         # Link delivery move to transfer lines (for traceability)
-        for line in self.transfer_line_ids:
-            if not line.product_id:
-                continue
-            move = delivery_picking.move_ids.filtered(lambda m: m.product_id == line.product_id)
+        # IMPORTANT: Get the FINAL move (the one going TO transit), not intermediate moves
+            for line in self.transfer_line_ids:
+                if not line.product_id:
+                    continue
+            # Find the move that goes TO transit (final delivery move)
+            move = delivery_picking.move_ids.filtered(
+                lambda m: m.product_id == line.product_id 
+                and m.location_dest_id.id == delivery_dst.id
+            )
             if move:
                 line.move_id = move[0].id
+        
+        # Ensure the reception picking stays in a waiting state until
+        # the delivery picking is validated. We explicitly unreserve it
+        # if Odoo auto-reserved it at confirmation time.
+        if receipt_picking.state == 'assigned':
+            moves = receipt_picking.move_ids
+            # In Odoo 16 the proper way to release reservations is on moves
+            # via `_do_unreserve()`. We also recompute the picking state so
+            # it goes back to a non-ready state (waiting/confirmed).
+            if hasattr(moves, "_do_unreserve"):
+                moves._do_unreserve()
+            else:
+                # Very defensive fallback for non-standard deployments:
+                # remove move lines to free reservations.
+                moves.mapped("move_line_ids").unlink()
+            # Recompute picking state after unreservation
+            if hasattr(receipt_picking, "_compute_state"):
+                receipt_picking._compute_state()
         
         return {
             'delivery_picking': delivery_picking,

@@ -151,16 +151,16 @@ export class ProductsDashboard extends Component {
                 }
                 
                 return {
-                    id: p.id,
-                    name: p.name || "N/A",
-                    sku: p.default_code || "",
+                id: p.id,
+                name: p.name || "N/A",
+                sku: p.default_code || "",
                     category: categoryName,
                     categoryFull: p.categ_id ? p.categ_id[1] : "Uncategorized",
-                    type: p.type || "product",
-                    listPrice: p.list_price || 0,
-                    costPrice: p.standard_price || 0,
+                type: p.type || "product",
+                listPrice: p.list_price || 0,
+                costPrice: p.standard_price || 0,
                     qtyAvailable: Math.max(0, p.qty_available || 0), // Ensure non-negative
-                    active: !!p.active,
+                active: !!p.active,
                 };
             });
 
@@ -232,9 +232,9 @@ export class ProductsDashboard extends Component {
                 }
                 
                 return {
-                    id: p.id,
-                    name: p.name || "N/A",
-                    sku: p.default_code || "",
+                id: p.id,
+                name: p.name || "N/A",
+                sku: p.default_code || "",
                     category: categoryName,
                     qtyAvailable: Math.max(0, p.qty_available || 0), // Ensure non-negative
                 };

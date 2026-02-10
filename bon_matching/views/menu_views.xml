@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    
+    <!-- Main Menu -->
+    <menuitem id="menu_bon_matching_root"
+              name="BON Matching"
+              sequence="10"
+              web_icon="bon_matching,static/description/icon.png"/>
+    
+    <!-- BON Matching Submenu -->
+    <menuitem id="menu_bon_matching"
+              name="BONs"
+              parent="menu_bon_matching_root"
+              action="action_bon_matching"
+              sequence="10"/>
+
+</odoo>

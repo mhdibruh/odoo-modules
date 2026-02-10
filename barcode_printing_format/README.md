@@ -20,8 +20,20 @@ Only users in **Label Printing Config Admin** can edit/create/delete configurati
 
 1. Select products (list view) or open a product.
 2. Action → **Print Labels**
-3. Choose format **"5x2.5cm Personnalisé (ZPL)"**
+3. Choose format:
+   - **"5x2.5cm Personnalisé (ZPL)"** → ZPL output (direct printer or `.zpl.txt` download)
+   - **"5x2.5cm Personnalisé (PDF)"** → PDF output (ZPL converted to PDF, requires `zebrafy` library)
 4. Click **Print**
+
+### PDF Output
+
+The PDF option converts the ZPL code to PDF using the **Labelary API** (free online ZPL renderer), preserving the exact ZPL layout including barcodes, text, and positioning.
+
+**Requirements:**
+- Internet connection (Labelary API is an online service)
+- No additional Python packages needed (uses standard `urllib`)
+
+The PDF will have the exact same appearance as what your Zebra printer would produce.
 
 ### Massive mode (> 1000)
 

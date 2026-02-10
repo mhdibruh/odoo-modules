@@ -5,7 +5,7 @@ from odoo import models, fields, api
 
 class ReturnSupplierConfig(models.TransientModel):
     _name = 'return.supplier.config'
-    _description = 'Return to Supplier Configuration'
+    _description = 'Configuration Retour Fournisseur'
 
     route_mode = fields.Selection(
         [
@@ -33,7 +33,7 @@ class ReturnSupplierConfig(models.TransientModel):
 
     @api.model
     def default_get(self, fields_list):
-        """Load saved configuration values when opening the wizard"""
+        """Charge les valeurs de configuration sauvegardées lors de l'ouverture de l'assistant"""
         res = super(ReturnSupplierConfig, self).default_get(fields_list)
         ICP = self.env['ir.config_parameter'].sudo()
         
@@ -49,7 +49,7 @@ class ReturnSupplierConfig(models.TransientModel):
         return res
 
     def action_apply(self):
-        """Save configuration values to ir.config_parameter"""
+        """Sauvegarde les valeurs de configuration dans ir.config_parameter"""
         self.ensure_one()
         ICP = self.env['ir.config_parameter'].sudo()
         

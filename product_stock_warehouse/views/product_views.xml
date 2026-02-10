@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Produit : bouton Stock par entrepôt -->
+    <record id="product_template_form_view_stock_warehouse" model="ir.ui.view">
+        <field name="name">product.template.form.stock.warehouse</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_stock_by_warehouse"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-cubes"
+                        string="Stock par entrepôt"/>
+            </div>
+        </field>
+    </record>
+
+    <!-- Variante de produit : bouton Stock par entrepôt -->
+    <record id="product_product_form_view_stock_warehouse" model="ir.ui.view">
+        <field name="name">product.product.form.stock.warehouse</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_stock_by_warehouse"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-cubes"
+                        string="Stock par entrepôt"/>
+            </div>
+        </field>
+    </record>
+
+    <!-- Vue assistant stock par entrepôt -->
+    <record id="view_product_stock_warehouse_wizard_form" model="ir.ui.view">
+        <field name="name">product.stock.warehouse.wizard.form</field>
+        <field name="model">product.stock.warehouse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Stock par entrepôt">
+                <group>
+                    <field name="product_id" readonly="1"/>
+                </group>
+                <field name="warehouse_stock_ids" nolabel="1">
+                    <tree string="Stocks par entrepôt" 
+                          create="false" 
+                          delete="false" 
+                          editable="false"
+                          no_open="1">
+                        <field name="warehouse_name" readonly="1"/>
+                        <field name="display_quantity" string="Stock" readonly="1"/>
+                        <field name="reserved_qty" string="Réservé" readonly="1"/>
+                    </tree>
+                </field>
+                <footer>
+                    <button name="action_view_excluded_locations"
+                            type="object"
+                            string="Emplacements exclus"
+                            class="btn-secondary"/>
+                    <button string="Fermer" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue assistant emplacements exclus -->
+    <record id="view_product_stock_warehouse_excluded_location_wizard_form" model="ir.ui.view">
+        <field name="name">product.stock.warehouse.excluded.location.wizard.form</field>
+        <field name="model">product.stock.warehouse.excluded.location.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Emplacements exclus du calcul">
+                <group>
+                    <field name="product_id" readonly="1"/>
+                </group>
+                <field name="excluded_location_ids" nolabel="1">
+                    <tree string="Emplacements exclus" create="true" delete="true" editable="bottom" no_open="1">
+                        <field name="warehouse_name"/>
+                        <field name="location_name"/>
+                        <field name="usage"/>
+                    </tree>
+                </field>
+                <footer>
+                    <button string="Fermer" class="btn-primary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -2,7 +2,7 @@
 <odoo>
     <!-- Record Rules - All internal users can access -->
     <record id="return_supplier_rule_user" model="ir.rule">
-        <field name="name">Return Supplier: User Access</field>
+        <field name="name">Retour Fournisseur : Accès Utilisateur</field>
         <field name="model_id" ref="model_return_supplier"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
@@ -13,7 +13,7 @@
     </record>
 
     <record id="return_supplier_line_rule_user" model="ir.rule">
-        <field name="name">Return Supplier Line: User Access</field>
+        <field name="name">Ligne Retour Fournisseur : Accès Utilisateur</field>
         <field name="model_id" ref="model_return_supplier_line"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
@@ -24,7 +24,7 @@
     </record>
 
     <record id="return_supplier_config_rule_admin" model="ir.rule">
-        <field name="name">Return Supplier Config: Admin Access</field>
+        <field name="name">Configuration Retour Fournisseur : Accès Admin</field>
         <field name="model_id" ref="model_return_supplier_config"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('base.group_system'))]"/>

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_bon_matching_user,bon.matching.user,model_bon_matching,base.group_user,1,1,1,1
+access_bon_imported_line_user,bon.imported.line.user,model_bon_imported_line,base.group_user,1,1,1,1
+access_bon_import_wizard_user,bon.import.wizard.user,model_bon_import_wizard,base.group_user,1,1,1,1

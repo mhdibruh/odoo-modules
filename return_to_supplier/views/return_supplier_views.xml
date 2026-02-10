@@ -5,11 +5,11 @@
         <field name="name">return.supplier.tree</field>
         <field name="model">return.supplier</field>
         <field name="arch" type="xml">
-            <tree string="Return to Supplier" decoration-info="state == 'draft'" decoration-success="state == 'done'">
+            <tree string="Retour Fournisseur" decoration-info="state == 'draft'" decoration-success="state == 'done'">
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="date_return"/>
-                <field name="line_count" string="Lines"/>
+                <field name="line_count" string="Lignes"/>
                 <field name="state" widget="badge" decoration-info="state in ('draft', 'confirmed')" 
                        decoration-warning="state in ('sent', 'in_progress')" 
                        decoration-success="state == 'done'"/>
@@ -54,11 +54,11 @@
         <field name="name">return.supplier.form</field>
         <field name="model">return.supplier</field>
         <field name="arch" type="xml">
-            <form string="Return to Supplier">
+            <form string="Retour Fournisseur" chatter_position="side">
                 <header>
-                    <button name="action_validate_all_lines" string="Validate All Lines" type="object" 
+                    <button name="action_validate_all_lines" string="Valider Toutes les Lignes" type="object" 
                             attrs="{'invisible': [('state', '!=', 'in_progress')]}"
-                            help="Validate all pending lines at once (only after sending to supplier - supplier must receive and examine products first)"/>
+                            help="Valide toutes les lignes en attente en une fois (uniquement après envoi au fournisseur - le fournisseur doit d'abord recevoir et examiner les produits)"/>
                     <button name="action_create_refunds" string="Créer l'Avoir" type="object" 
                             attrs="{'invisible': ['|', ('state', '!=', 'in_progress'), ('has_refund_lines', '=', False)]}"
                             help="Créer les avoirs pour toutes les lignes validées avec type de retour 'Avoir'"/>
@@ -77,14 +77,14 @@
                     <button name="action_send" string="Envoyer" type="object" 
                             class="oe_highlight" attrs="{'invisible': [('state', '!=', 'confirmed')]}"
                             help="Envoyer au fournisseur et créer le Bon de Transfert (SAV → Fournisseur)"/>
-                    <button name="action_set_in_progress" string="Mark In Progress" type="object" 
+                    <button name="action_set_in_progress" string="Marquer En Cours" type="object" 
                             attrs="{'invisible': [('state', '!=', 'sent')]}"
-                            help="Product has arrived at supplier and is being diagnosed"/>
-                    <button name="action_done" string="Close" type="object" 
+                            help="Le produit est arrivé chez le fournisseur et est en cours de diagnostic"/>
+                    <button name="action_done" string="Clôturer" type="object" 
                             attrs="{'invisible': [('state', 'not in', ['in_progress'])]}"/>
-                    <button name="action_cancel" string="Cancel" type="object" 
+                    <button name="action_cancel" string="Annuler" type="object" 
                             attrs="{'invisible': [('state', 'in', ['done', 'cancel'])]}"/>
-                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" 
+                    <button name="action_reset_to_draft" string="Réinitialiser à Brouillon" type="object" 
                             attrs="{'invisible': [('state', '!=', 'cancel')]}"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,sent,in_progress,done" 
                            attrs="{'readonly': [('state', 'in', ['done', 'cancel'])]}"/>
@@ -104,17 +104,23 @@
                             attrs="{'invisible': [('exchange_receipt_id', '=', False)]}">
                         <field name="exchange_receipt_ids" widget="statinfo" string="Réception(s)" options="{'no_open': True, 'no_create': True}"/>
                     </button>
+                    <button name="action_view_return_receipt" type="object" 
+                            class="oe_stat_button" icon="fa-undo" 
+                            attrs="{'invisible': [('return_receipt_id', '=', False)]}">
+                        <field name="return_receipt_ids" widget="statinfo" string="Bon(s) de Retour" options="{'no_open': True, 'no_create': True}"/>
+                    </button>
                     <button name="action_view_delivery" type="object" 
                             class="oe_stat_button" icon="fa-truck" 
                             attrs="{'invisible': [('picking_id', '=', False)]}">
-                        <field name="picking_id" widget="statinfo" string="Delivery"/>
+                        <field name="picking_id" widget="statinfo" string="Livraison"/>
                     </button>
                     <button name="action_view_credit_note" type="object" 
                             class="oe_stat_button" icon="fa-file-text-o" 
                             attrs="{'invisible': [('vendor_bill_id', '=', False)]}">
-                        <field name="vendor_bill_id" widget="statinfo" string="Credit Note"/>
+                        <field name="vendor_bill_id" widget="statinfo" string="Avoir"/>
                     </button>
                     <field name="exchange_receipt_id" invisible="1"/>
+                    <field name="return_receipt_id" invisible="1"/>
                     <field name="central_transfer_picking_ids" invisible="1"/>
                     </div>
                     <group>
@@ -135,11 +141,11 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Return Lines">
+                        <page string="Lignes de Retour">
                             <field name="return_line_ids" nolabel="1" 
                                    context="{'default_return_id': id, 'no_create_edit': True}"
                                    attrs="{'readonly': [('state', 'in', ['sent', 'done'])]}">
-                                <tree editable="bottom" string="Return Lines"
+                                <tree editable="bottom" string="Lignes de Retour"
                                       decoration-muted="state == 'pending'"
                                       decoration-success="state == 'validated'"
                                       decoration-danger="state == 'refused'">
@@ -166,23 +172,23 @@
                                            decoration-success="state == 'validated'" 
                                            decoration-danger="state == 'refused'"/>
                                     <field name="processed" invisible="1"/>
-                                    <button name="action_validate" string="Validate" type="object" 
+                                    <button name="action_validate" string="Valider" type="object" 
                                             icon="fa-check" 
                                             attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"
                                             class="oe_link"/>
-                                    <button name="action_refuse" string="Refuse" type="object" 
+                                    <button name="action_refuse" string="Refuser" type="object" 
                                             icon="fa-times" 
                                             attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"
                                             class="oe_link text-danger"/>
                                 </tree>
-                                <form string="Return Line">
+                                <form string="Ligne de Retour">
                                     <header>
-                                        <button name="action_validate" string="Validate" type="object" 
+                                        <button name="action_validate" string="Valider" type="object" 
                                                 class="oe_highlight" 
                                                 attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"/>
-                                        <button name="action_refuse" string="Refuse" type="object" 
+                                        <button name="action_refuse" string="Refuser" type="object" 
                                                 attrs="{'invisible': ['|', ('state', '!=', 'pending'), ('return_state', '!=', 'in_progress')]}"/>
-                                        <button name="action_reset_to_pending" string="Reset to Pending" type="object" 
+                                        <button name="action_reset_to_pending" string="Réinitialiser à En Attente" type="object" 
                                                 attrs="{'invisible': [('state', '==', 'pending')]}"/>
                                     </header>
                                     <sheet>
@@ -224,12 +230,16 @@
                             </field>
                         </page>
                         <page string="Notes">
-                            <field name="note" placeholder="Internal notes..."
+                            <field name="note" placeholder="Notes internes..."
                                    attrs="{'readonly': [('state', 'in', ['sent', 'in_progress', 'done'])]}"/>
                         </page>
                     </notebook>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -239,23 +249,23 @@
         <field name="name">return.supplier.search</field>
         <field name="model">return.supplier</field>
         <field name="arch" type="xml">
-            <search string="Return to Supplier">
+            <search string="Retour Fournisseur">
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="date_return"/>
                 <field name="state"/>
-                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
-                <filter string="Sent" name="sent" domain="[('state', '=', 'sent')]"/>
-                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
-                <filter string="Closed" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Envoyé" name="sent" domain="[('state', '=', 'sent')]"/>
+                <filter string="En Cours" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Clôturé" name="done" domain="[('state', '=', 'done')]"/>
                 <separator/>
-                <filter string="Today" name="today" domain="[('date_return', '=', context_today().strftime('%Y-%m-%d'))]"/>
-                <filter string="This Week" name="this_week" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
-                <filter string="This Month" name="this_month" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
-                <group expand="0" string="Group By">
-                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Supplier" name="group_partner" context="{'group_by': 'partner_id'}"/>
-                    <filter string="Return Date" name="group_date" context="{'group_by': 'date_return'}"/>
+                <filter string="Aujourd'hui" name="today" domain="[('date_return', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Cette Semaine" name="this_week" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter string="Ce Mois" name="this_month" domain="[('date_return', '>=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Grouper Par">
+                    <filter string="État" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Fournisseur" name="group_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Date de Retour" name="group_date" context="{'group_by': 'date_return'}"/>
                 </group>
             </search>
         </field>
@@ -263,7 +273,7 @@
 
     <!-- Return Supplier Action -->
     <record id="action_return_supplier" model="ir.actions.act_window">
-        <field name="name">Return to Supplier</field>
+        <field name="name">Retour Fournisseur</field>
         <field name="res_model">return.supplier</field>
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_return_supplier_tree"/>
@@ -271,11 +281,11 @@
         <field name="context">{'default_date_return': context_today(), 'default_state': 'draft'}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Create a new return to supplier
+                Créer un nouveau retour fournisseur
             </p>
             <p>
-                Click <strong>Create</strong> to start a new return to supplier order.
-                You can add products by lot/serial number with full traceability.
+                Cliquez sur <strong>Créer</strong> pour démarrer un nouveau bon de retour fournisseur.
+                Vous pouvez ajouter des produits par lot/numéro de série avec traçabilité complète.
             </p>
         </field>
     </record>

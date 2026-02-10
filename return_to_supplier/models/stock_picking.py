@@ -7,7 +7,7 @@ class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     def button_validate(self):
-        """Override to update return order status when delivery pickings are validated"""
+        """Surcharge pour mettre à jour le statut du bon de retour lorsque les pickings de livraison sont validés"""
         res = super(StockPicking, self).button_validate()
         
         # Check if this picking is linked to a return order
@@ -16,7 +16,7 @@ class StockPicking(models.Model):
         return res
 
     def _action_done(self):
-        """Override to update return order status when pickings are done"""
+        """Surcharge pour mettre à jour le statut du bon de retour lorsque les pickings sont terminés"""
         res = super(StockPicking, self)._action_done()
         
         # Check if this picking is linked to a return order
@@ -25,7 +25,7 @@ class StockPicking(models.Model):
         return res
 
     def _update_return_supplier_status(self):
-        """Update return order status to 'in_progress' when all delivery pickings are validated"""
+        """Met à jour le statut du bon de retour à 'in_progress' lorsque tous les pickings de livraison sont validés"""
         ReturnSupplier = self.env['return.supplier']
         
         for picking in self:

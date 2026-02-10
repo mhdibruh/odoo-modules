@@ -252,9 +252,9 @@ export class OrdersDashboard extends Component {
                     ['date_order', '<=', this.state.dateRange.endDate + ' 23:59:59']
                 ];
             } else {
-                const thirtyDaysAgo = new Date();
-                thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-                const dateStr = thirtyDaysAgo.toISOString().split('T')[0];
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            const dateStr = thirtyDaysAgo.toISOString().split('T')[0];
                 ordersDomain = [["date_order", ">=", dateStr]];
             }
 
@@ -1166,7 +1166,7 @@ OrdersDashboard.template = xml`
                         <button class="btn btn-sm btn-primary" t-on-click="openAllOrders">
                             <i class="fa fa-list"></i> Voir tout
                         </button>
-                    </div>
+                </div>
                 </div>
                 
                 <!-- Advanced Filters -->

@@ -20,6 +20,15 @@ class StockWarehouse(models.Model):
         help='Number of delivery pickings (outgoing) to process for this warehouse (when it is the sender)'
     )
 
+    iwt_auto_confirm_delay_hours = fields.Float(
+        string='Heure auto-confirm IWT',
+        help=(
+            "Heure de la journée (format HH:MM, ex: 14:00). "
+            "À partir de cette heure, les transferts inter-entrepôts en brouillon pour cet entrepôt "
+            "seront automatiquement confirmés (En attente)."
+        ),
+    )
+
     def _compute_transfer_count(self):
         """Compute count of internal transfers to process from this warehouse.
         
@@ -99,12 +108,17 @@ class StockWarehouse(models.Model):
             ['picking_type_id']
         )
         
+        # OPTIMIZATION: Batch load all picking types to avoid N+1 queries
+        picking_type_ids = [r['picking_type_id'][0] for r in result if r.get('picking_type_id')]
+        picking_types = {pt.id: pt for pt in self.env['stock.picking.type'].browse(picking_type_ids)} if picking_type_ids else {}
+        
         # Map warehouse_id to count
         count_by_warehouse = {}
         for r in result:
             if r.get('picking_type_id'):
-                picking_type = self.env['stock.picking.type'].browse(r['picking_type_id'][0])
-                if picking_type.warehouse_id and picking_type.warehouse_id.id in self.ids:
+                picking_type_id = r['picking_type_id'][0]
+                picking_type = picking_types.get(picking_type_id)
+                if picking_type and picking_type.warehouse_id and picking_type.warehouse_id.id in self.ids:
                     wh_id = picking_type.warehouse_id.id
                     count_by_warehouse[wh_id] = count_by_warehouse.get(wh_id, 0) + r.get('picking_type_id_count', 0)
         
