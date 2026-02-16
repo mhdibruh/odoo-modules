@@ -5,7 +5,7 @@
     "summary": "Sapress Bons reconciliation helper with XLSX structure",
     "author": "mhd",
     "license": "LGPL-3",
-    "depends": ["base", "sale", "account", "mail"],
+    "depends": ["base", "sale", "account", "mail", "external_reference"],
     "data": [
         "security/ir.model.access.csv",
         "data/ir_sequence_data.xml",
@@ -19,5 +19,4 @@
     },
     "installable": True,
     "application": True,
-    "post_init_hook": "post_init_hook",
 }

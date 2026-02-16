@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue formulaire de l'entrepôt -->
+    <record id="view_warehouse_form_inherit_stock_security" model="ir.ui.view">
+        <field name="name">stock.warehouse.form.inherit.stock.security</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group_resupply']" position="inside">
+                <field name="stock_security_replenishment_mode"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

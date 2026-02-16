@@ -78,7 +78,7 @@ class InterWarehouseTransferLine(models.Model):
         # Force recomputation of allowed_product_ids
         self.transfer_id._compute_allowed_product_ids()
         product_ids = self.transfer_id.allowed_product_ids.ids if self.transfer_id.allowed_product_ids else []
-
+        
         # STRICT: only products that have stock in the replenishment warehouse (dest_warehouse_id)
         if product_ids:
             return {'domain': {'product_id': [('id', 'in', product_ids)]}}

@@ -23,8 +23,14 @@
         const salePager = saleTable.querySelector('.o_list_pager');
         const sapressPager = sapressTable.querySelector('.o_list_pager');
         
-        if (!salePager || !sapressPager) {
+        // Only need sale pager - sapress pager is hidden but we still need to sync
+        if (!salePager) {
             return;
+        }
+        
+        // Hide sapress pager if it exists (CSS should handle this, but double-check)
+        if (sapressPager) {
+            sapressPager.style.display = 'none';
         }
 
         // Function to get current page from pager
@@ -67,55 +73,48 @@
             }
         }
 
-        // Sync pagination when Sale table paginates
+        // Sync pagination when Sale table paginates (only visible pager)
         const saleNavButtons = salePager.querySelectorAll('button[data-pager-action], button.o_pager_button');
         saleNavButtons.forEach(button => {
             button.addEventListener('click', function(e) {
                 const action = button.getAttribute('data-pager-action');
-                if (action) {
+                if (action && sapressPager) {
                     // Wait a bit for the page to update, then sync
                     setTimeout(() => {
-                        const currentPage = getCurrentPage(salePager);
-                        setPage(sapressPager, currentPage);
-                        // Also try clicking the same button on sapress pager
+                        // Click the same button on sapress pager to sync
                         clickNavButton(sapressPager, action);
                     }, 100);
                 }
             });
         });
 
-        // Sync pagination when Sapress table paginates
-        const sapressNavButtons = sapressPager.querySelectorAll('button[data-pager-action], button.o_pager_button');
-        sapressNavButtons.forEach(button => {
-            button.addEventListener('click', function(e) {
-                const action = button.getAttribute('data-pager-action');
-                if (action) {
-                    // Wait a bit for the page to update, then sync
-                    setTimeout(() => {
-                        const currentPage = getCurrentPage(sapressPager);
-                        setPage(salePager, currentPage);
-                        // Also try clicking the same button on sale pager
-                        clickNavButton(salePager, action);
-                    }, 100);
-                }
-            });
-        });
-
-        // Also sync on page input changes
+        // Also sync on page input changes in Sale pager
         const salePageInput = salePager.querySelector('input.o_pager_limit, input[type="number"]');
-        const sapressPageInput = sapressPager.querySelector('input.o_pager_limit, input[type="number"]');
         
-        if (salePageInput) {
+        if (salePageInput && sapressPager) {
             salePageInput.addEventListener('change', function() {
                 const page = parseInt(this.value) || 1;
-                setPage(sapressPager, page);
+                // Trigger the same page change on sapress pager
+                const sapressPageInput = sapressPager.querySelector('input.o_pager_limit, input[type="number"]');
+                if (sapressPageInput) {
+                    sapressPageInput.value = page;
+                    const changeEvent = new Event('change', { bubbles: true });
+                    sapressPageInput.dispatchEvent(changeEvent);
+                }
             });
         }
         
-        if (sapressPageInput) {
-            sapressPageInput.addEventListener('change', function() {
-                const page = parseInt(this.value) || 1;
-                setPage(salePager, page);
+        // Listen for pager limit changes (rows per page)
+        const saleLimitSelect = salePager.querySelector('select.o_pager_limit');
+        if (saleLimitSelect && sapressPager) {
+            saleLimitSelect.addEventListener('change', function() {
+                const limit = this.value;
+                const sapressLimitSelect = sapressPager.querySelector('select.o_pager_limit');
+                if (sapressLimitSelect && sapressLimitSelect.value !== limit) {
+                    sapressLimitSelect.value = limit;
+                    const changeEvent = new Event('change', { bubbles: true });
+                    sapressLimitSelect.dispatchEvent(changeEvent);
+                }
             });
         }
     }

@@ -142,7 +142,7 @@
         <field name="model">inter.warehouse.transfer</field>
         <field name="arch" type="xml">
            <form string="Transfert inter-entrepôts" chatter_position="side">
-            <header>
+                <header>
                     <button name="action_confirm" string="Confirmer" type="object" 
                             class="oe_highlight" 
                             attrs="{'invisible': [('state', '!=', 'draft')]}"/>
@@ -179,13 +179,12 @@
                                    readonly="1"
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="route_id" required="1" 
-                                   attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}"
+                                   attrs="{'readonly': [('state', 'in', ['confirmed', 'in_transit', 'done', 'cancel'])]}"
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="dest_warehouse_id" readonly="1"
                                    attrs="{'invisible': [('dest_warehouse_id', '=', False)]}"
                                    options="{'no_create': True, 'no_open': True}"
-                                   string="Entrepôt de réapprovisionnement"
-                                   groups="stock.group_stock_manager"/>
+                                   string="Entrepôt de réapprovisionnement"/>
                         </group>
                         <group>
                             <field name="date" attrs="{'readonly': [('state', 'in', ['in_transit', 'done', 'cancel'])]}"/>

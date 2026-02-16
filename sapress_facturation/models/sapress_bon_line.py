@@ -90,13 +90,22 @@ class SapressBonLine(models.Model):
     )
     invoice_amount = fields.Monetary(
         string="Invoice Amount",
-        related="matching_invoice_id.amount_total",
+        compute="_compute_invoice_amount",
         readonly=True,
+        store=False,
+        help="Amount should match 'Montant à retourner' from XLSX (the payment received).",
     )
     currency_id = fields.Many2one(
         "res.currency",
         related="matching_invoice_id.currency_id",
         readonly=True,
+    )
+    expected_invoice_amount = fields.Monetary(
+        string="Expected Invoice Amount (from XLSX)",
+        compute="_compute_expected_invoice_amount",
+        readonly=True,
+        store=False,
+        help="The amount that should be invoiced based on 'Montant à retourner' from XLSX.",
     )
     references_match = fields.Boolean(
         string="References Match",
@@ -114,6 +123,13 @@ class SapressBonLine(models.Model):
         readonly=True,
         store=True,
         index=True,
+    )
+    has_invoice = fields.Boolean(
+        string="Has Invoice",
+        compute="_compute_has_invoice",
+        store=True,
+        index=True,
+        help="Indicates if a matching invoice exists for this line.",
     )
     invoice_status_html = fields.Html(
         string="Statut",
@@ -140,12 +156,10 @@ class SapressBonLine(models.Model):
             # Search in bon's sale orders
             for so in line.bon_id.sale_order_ids:
                 so_ref = ""
-                if hasattr(so, "reference_externe") and so.reference_externe:
+                if so.reference_externe:
                     so_ref = str(so.reference_externe).strip().lower()
                 elif so.client_order_ref:
                     so_ref = str(so.client_order_ref).strip().lower()
-                elif hasattr(so, "referenc_extern") and so.referenc_extern:
-                    so_ref = str(so.referenc_extern).strip().lower()
                 
                 if so_ref == normalized_ref:
                     matching_sale = so
@@ -159,21 +173,23 @@ class SapressBonLine(models.Model):
         for line in self:
             if not line.matching_sale_order_id:
                 line.matching_invoice_id = False
+                line.has_invoice = False
                 continue
             
-            # Create invoice if it doesn't exist
-            if not line.matching_sale_order_id.invoice_ids:
-                try:
-                    line.matching_sale_order_id._create_invoices()
-                except Exception:
-                    pass
-            
+            # Do NOT create invoice automatically - only find existing invoices
             # Get draft invoice first, then any invoice
             invoice = line.matching_sale_order_id.invoice_ids.filtered(lambda inv: inv.state == 'draft')
             if not invoice:
                 invoice = line.matching_sale_order_id.invoice_ids[0] if line.matching_sale_order_id.invoice_ids else False
             
             line.matching_invoice_id = invoice
+            line.has_invoice = bool(invoice)
+    
+    @api.depends("matching_invoice_id")
+    def _compute_has_invoice(self):
+        """Compute has_invoice flag for search/filter purposes."""
+        for line in self:
+            line.has_invoice = bool(line.matching_invoice_id)
     
     @api.depends("matching_sale_order_id")
     def _compute_sale_info(self):
@@ -187,13 +203,11 @@ class SapressBonLine(models.Model):
                 continue
             
             so = line.matching_sale_order_id
-            # Get reference externe from various possible fields
-            if hasattr(so, "reference_externe") and so.reference_externe:
+            # Get reference externe (from external_reference module)
+            if so.reference_externe:
                 line.sale_reference_externe = so.reference_externe
             elif so.client_order_ref:
                 line.sale_reference_externe = so.client_order_ref
-            elif hasattr(so, "referenc_extern") and so.referenc_extern:
-                line.sale_reference_externe = so.referenc_extern
             else:
                 line.sale_reference_externe = ""
             
@@ -209,7 +223,27 @@ class SapressBonLine(models.Model):
             sale_ref = (line.sale_reference_externe or "").strip().lower()
             line.references_match = xlsx_ref == sale_ref and bool(xlsx_ref)
     
-    @api.depends("matching_invoice_id", "matching_invoice_id.payment_state")
+    @api.depends("matching_invoice_id", "matching_invoice_id.amount_total", "montant_a_retourner")
+    def _compute_invoice_amount(self):
+        """Compute invoice amount - should match Montant à retourner from XLSX."""
+        for line in self:
+            # The invoice amount should be the Montant à retourner from XLSX (the payment received)
+            # This is what should be invoiced, not the sale order total
+            if line.montant_a_retourner:
+                line.invoice_amount = line.montant_a_retourner
+            elif line.matching_invoice_id:
+                # Fallback to actual invoice amount if XLSX amount not available
+                line.invoice_amount = line.matching_invoice_id.amount_total
+            else:
+                line.invoice_amount = 0.0
+    
+    @api.depends("montant_a_retourner", "currency_id")
+    def _compute_expected_invoice_amount(self):
+        """Compute expected invoice amount from XLSX Montant à retourner."""
+        for line in self:
+            line.expected_invoice_amount = line.montant_a_retourner or 0.0
+    
+    @api.depends("matching_invoice_id", "matching_invoice_id.payment_state", "montant_a_retourner")
     def _compute_payment_message(self):
         """Compute payment message."""
         for line in self:
@@ -218,7 +252,16 @@ class SapressBonLine(models.Model):
                 continue
             
             invoice = line.matching_invoice_id
-            if invoice.payment_state == 'paid':
+            # Check if invoice amount matches XLSX amount
+            xlsx_amount = line.montant_a_retourner or 0.0
+            invoice_amount = invoice.amount_total or 0.0
+            
+            if abs(invoice_amount - xlsx_amount) > 0.01:  # Allow small rounding differences
+                line.payment_message = _(
+                    "<p><strong>Attention :</strong> Le montant de la facture (%s) ne correspond pas au 'Montant à retourner' du XLSX (%s).<br/>"
+                    "Le montant à facturer devrait être : <strong>%s</strong></p>"
+                ) % (invoice_amount, xlsx_amount, xlsx_amount)
+            elif invoice.payment_state == 'paid':
                 line.payment_message = _(
                     "<p><strong>La facture %s est déjà payée.</strong></p>"
                 ) % invoice.name
@@ -267,7 +310,7 @@ class SapressBonLine(models.Model):
                 f'<div class="sapress-ref-value">{ref}</div>'
                 f'<div class="sapress-ref-status">{status_html}</div>'
                 f'</div>'
-            )
+    )
 
     def action_payer_bon_line(self):
         """Action to pay the invoice for this bon line - opens payment registration wizard."""
@@ -318,21 +361,56 @@ class SapressBonLine(models.Model):
             )
         
         # Log payment initiation
+        # Use XLSX amount (Montant à retourner) as that's what should be paid
+        amount_to_pay = self.montant_a_retourner or invoice.amount_total
         self.bon_id.message_post(
             body=_(
                 "<b>Paiement initié :</b> Facture %s<br/>"
                 "<b>Référence externe :</b> %s<br/>"
-                "<b>Montant :</b> %s<br/>"
+                "<b>Montant (XLSX) :</b> %s<br/>"
+                "<b>Montant facture actuel :</b> %s<br/>"
                 "<small>Par %s</small>"
-            ) % (invoice.name, self.reference_externe or _("N/A"), invoice.amount_total, self.env.user.name),
+            ) % (invoice.name, self.reference_externe or _("N/A"), amount_to_pay, invoice.amount_total, self.env.user.name),
             author_id=self.env.user.partner_id.id,
             message_type='notification',
             subtype_xmlid='mail.mt_note'
         )
         
-        # Call the standard action_register_payment on the invoice
+        # Create payment directly without opening wizard (to avoid navigation to payment page)
         if invoice.state == 'posted' and invoice.payment_state != 'paid':
-            return invoice.action_register_payment()
+            # Create payment using the payment register wizard
+            payment_wizard = self.env['account.payment.register'].with_context(
+                active_model='account.move',
+                active_ids=invoice.ids,
+            ).create({})
+            # Create payment but don't navigate to payment page
+            # action_create_payments() may return an action, but we ignore it
+            payment_wizard.action_create_payments()
+            
+            # Log successful payment
+            self.bon_id.message_post(
+                body=_(
+                    "<b>Paiement créé :</b> Facture %s<br/>"
+                    "<b>Référence externe :</b> %s<br/>"
+                    "<b>Montant :</b> %s<br/>"
+                    "<small>Par %s</small>"
+                ) % (invoice.name, self.reference_externe or _("N/A"), amount_to_pay, self.env.user.name),
+                author_id=self.env.user.partner_id.id,
+                message_type='notification',
+                subtype_xmlid='mail.mt_note'
+            )
+            
+            # Show notification and reload page (don't navigate to payment page)
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Paiement Réussi"),
+                    "message": _("Le paiement pour la facture %s a été créé avec succès.") % invoice.name,
+                    "type": "success",
+                    "sticky": False,
+                },
+            }
         
         return {
             "type": "ir.actions.client",
@@ -388,6 +466,130 @@ class SapressBonLine(models.Model):
             "context": {
                 "default_company_id": self.bon_id.company_id.id if self.bon_id else False,
             },
+        }
+    
+    def action_create_invoice(self):
+        """Create an invoice from the sale order with the amount from XLSX (Montant à retourner)."""
+        self.ensure_one()
+        
+        if not self.matching_sale_order_id:
+            raise UserError(_("Aucune commande de vente trouvée pour cette ligne."))
+        
+        if self.matching_invoice_id:
+            raise UserError(_("Une facture existe déjà pour cette ligne."))
+        
+        if not self.montant_a_retourner or self.montant_a_retourner <= 0:
+            raise UserError(_("Le montant à retourner du XLSX doit être supérieur à 0."))
+        
+        sale_order = self.matching_sale_order_id
+        
+        # Create invoice manually to bypass delivery check
+        # Prepare invoice values from sale order
+        invoice_vals = sale_order._prepare_invoice()
+        invoice_vals.update({
+            'move_type': 'out_invoice',
+            'invoice_origin': sale_order.name,
+            'invoice_user_id': sale_order.user_id.id,
+        })
+        
+        # Create invoice
+        invoice = self.env['account.move'].create(invoice_vals)
+        
+        # Copy sale order lines to invoice lines using _prepare_invoice_line
+        for order_line in sale_order.order_line:
+            # Use the sale order's method to prepare invoice line
+            invoice_line_vals = order_line._prepare_invoice_line()
+            invoice_line_vals['move_id'] = invoice.id
+            # Force quantity to be the ordered quantity (bypass delivery check)
+            invoice_line_vals['quantity'] = order_line.product_uom_qty
+            self.env['account.move.line'].create(invoice_line_vals)
+        
+        # Link invoice to sale order
+        sale_order.write({'invoice_ids': [(4, invoice.id)]})
+        
+        # Calculate the ratio to adjust prices proportionally to match XLSX amount
+        # All other details (products, quantities, taxes) remain from the sale order
+        original_total = sale_order.amount_total or 1.0
+        xlsx_amount = self.montant_a_retourner
+        price_ratio = xlsx_amount / original_total if original_total > 0 else 1.0
+        
+        # Adjust all invoice line prices proportionally to match XLSX total
+        # This preserves products, quantities, taxes, etc. from the sale order
+        if invoice.invoice_line_ids:
+            for line in invoice.invoice_line_ids:
+                # Calculate original line total (price * quantity)
+                original_line_total = line.price_unit * line.quantity
+                if original_line_total > 0:
+                    # Apply the same ratio to maintain proportions
+                    new_line_total = original_line_total * price_ratio
+                    # Update only the price_unit, keeping quantity and all other fields unchanged
+                    line.write({
+                        'price_unit': new_line_total / line.quantity if line.quantity > 0 else new_line_total,
+                    })
+        
+        # Recompute invoice totals
+        invoice._compute_amount()
+        
+        # Fine-tune to ensure the invoice total (including taxes) matches the XLSX amount exactly
+        # The issue is that taxes are recalculated after price adjustments, so we need to account for that
+        if abs(invoice.amount_total - xlsx_amount) > 0.01:
+            difference = xlsx_amount - invoice.amount_total
+            if invoice.invoice_line_ids:
+                first_line = invoice.invoice_line_ids[0]
+                
+                # Calculate the effective tax rate for this line
+                # If the line has taxes, we need to adjust the base price accounting for taxes
+                if first_line.tax_ids and first_line.quantity > 0:
+                    # Get the average tax rate
+                    tax_amount_total = sum(first_line.tax_ids.mapped('amount'))
+                    tax_rate = tax_amount_total / 100.0
+                    
+                    # The difference in total needs to be converted to a base price difference
+                    # If total = base * (1 + tax_rate), then base = total / (1 + tax_rate)
+                    # So base_adjustment = total_difference / (1 + tax_rate)
+                    base_adjustment = difference / (1.0 + tax_rate)
+                    price_adjustment = base_adjustment / first_line.quantity
+                else:
+                    # No taxes or zero quantity, direct adjustment
+                    price_adjustment = difference / first_line.quantity if first_line.quantity > 0 else difference
+                
+                # Apply the adjustment
+                first_line.write({'price_unit': first_line.price_unit + price_adjustment})
+                invoice._compute_amount()
+                
+                # If still not matching after tax-aware adjustment, make a final direct adjustment
+                if abs(invoice.amount_total - xlsx_amount) > 0.01:
+                    final_difference = xlsx_amount - invoice.amount_total
+                    # Direct adjustment to price_unit (this will affect taxes, but we need exact match)
+                    final_price_adjustment = final_difference / first_line.quantity if first_line.quantity > 0 else final_difference
+                    first_line.write({'price_unit': first_line.price_unit + final_price_adjustment})
+                    invoice._compute_amount()
+        
+        # Log invoice creation
+        self.bon_id.message_post(
+            body=_(
+                "<b>Facture créée :</b> %s<br/>"
+                "<b>Référence externe :</b> %s<br/>"
+                "<b>Montant (XLSX) :</b> %s<br/>"
+                "<b>Commande de vente :</b> %s<br/>"
+                "<small>Créée par %s</small>"
+            ) % (
+                invoice.name or _("Nouvelle facture"),
+                self.reference_externe or _("N/A"),
+                self.montant_a_retourner,
+                sale_order.name,
+                self.env.user.name
+            ),
+            author_id=self.env.user.partner_id.id,
+            message_type='notification',
+            subtype_xmlid='mail.mt_note'
+        )
+        
+        # Reload the page to show updated state (invoice creation is logged in chatter)
+        # Don't open invoice form - just stay on current page
+        return {
+            "type": "ir.actions.client",
+            "tag": "reload",
         }
     
     

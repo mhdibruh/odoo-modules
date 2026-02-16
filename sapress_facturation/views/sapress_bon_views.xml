@@ -59,7 +59,23 @@
         <field name="model">sapress.bon</field>
         <field name="arch" type="xml">
             <form string="Bon" class="sapress-bon-form" chatter_position="side">
+                <header>
+                    <button name="action_create_all_invoices" type="object" 
+                            class="oe_highlight" icon="fa-file-text-o"
+                            string="Créer toutes les factures"
+                            attrs="{'invisible': ['|', ('xlsx_imported', '=', False), ('sale_order_ids', '=', [])]}"
+                            help="Créer les factures pour toutes les commandes de vente qui n'ont pas encore de facture, en utilisant les montants du XLSX."/>
+                    <button name="action_pay_all_invoices" type="object" 
+                            class="oe_highlight" icon="fa-money"
+                            string="Payer toutes les factures"
+                            attrs="{'invisible': [('invoice_ids', '=', [])]}"
+                            help="Payer toutes les factures non payées de ce bon."/>
+                </header>
                 <sheet>
+                    <!-- Hidden fields for attrs conditions -->
+                    <field name="xlsx_imported" invisible="1"/>
+                    <field name="sale_order_ids" invisible="1"/>
+                    
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_invoices" type="object" 
                                 class="oe_stat_button" icon="fa-file-text-o" 
@@ -104,7 +120,7 @@
                         <!-- Left: Sale (Matched Sales Orders) - 50% width -->
                         <div class="sapress-table-container sapress-sale-table">
                             <h3 class="sapress-table-title">Sale</h3>
-                            <field name="sale_order_ids" readonly="1" nolabel="1" options="{'no_create': True, 'no_open': True, 'limit': 15}">
+                            <field name="unique_matched_sale_order_ids" readonly="1" nolabel="1" options="{'no_create': True, 'no_open': True, 'limit': 15}">
                                 <!-- Sort by reference_externe so rows align with Sapress table -->
                                 <tree default_order="reference_externe asc"
                                       string="Matched Sales Orders"
@@ -196,9 +212,10 @@
             <form string="Détails de la Ligne XLSX" chatter_position="side">
                 <field name="is_matched" invisible="1"/>
                 <field name="matching_sale_order_id" invisible="1"/>
-                <field name="matching_invoice_id" invisible="1"/>
-                <field name="currency_id" invisible="1"/>
-                <field name="invoice_payment_state" invisible="1"/>
+                        <field name="matching_invoice_id" invisible="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="invoice_payment_state" invisible="1"/>
+                        <field name="has_invoice" invisible="1"/>
                 <sheet>
                     <!-- Comparison Section for Matched Lines -->
                     <div attrs="{'invisible': [('is_matched', '=', False)]}">
@@ -243,7 +260,10 @@
                         <separator string="Informations Facture"/>
                         <group>
                             <field name="matching_invoice_id" string="Invoice" readonly="1"/>
-                            <field name="invoice_amount" string="Invoice Amount" readonly="1"/>
+                            <field name="expected_invoice_amount" string="Montant à facturer (XLSX)" readonly="1" 
+                                   attrs="{'invisible': [('has_invoice', '=', False)]}"/>
+                            <field name="invoice_amount" string="Montant Facture Actuel" readonly="1" 
+                                   attrs="{'invisible': [('has_invoice', '=', False)]}"/>
                         </group>
                         
                         <!-- Action Buttons -->
@@ -254,14 +274,22 @@
                                     type="object"
                                     class="btn-secondary"
                                     icon="fa-external-link"
-                                    attrs="{'invisible': ['|', ('matching_sale_order_id', '=', False), ('matching_invoice_id', '!=', False)]}"/>
+                                    attrs="{'invisible': ['|', ('matching_sale_order_id', '=', False), ('has_invoice', '=', True)]}"/>
+                            <!-- Show 'Créer la facture' when there is a matching sale order but no invoice -->
+                            <button name="action_create_invoice"
+                                    string="Créer la Facture"
+                                    type="object"
+                                    class="btn-primary"
+                                    icon="fa-file-text-o"
+                                    style="margin-left: 10px;"
+                                    attrs="{'invisible': ['|', ('matching_sale_order_id', '=', False), ('has_invoice', '=', True)]}"/>
                             <!-- Hide if no invoice OR if already paid -->
                             <button name="action_payer_bon_line"
                                     string="Payer la Facture"
                                     type="object"
                                     class="btn-primary"
                                     icon="fa-money"
-                                    attrs="{'invisible': ['|', ('matching_invoice_id', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
+                                    attrs="{'invisible': ['|', ('has_invoice', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
                             <!-- Hide reconcile if no invoice OR invoice is already paid -->
                             <button name="action_reconcilier_bon_line"
                                     string="Réconcilier"
@@ -269,7 +297,7 @@
                                     class="btn-secondary"
                                     icon="fa-check-circle"
                                     style="margin-left: 10px;"
-                                    attrs="{'invisible': ['|', ('matching_invoice_id', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
+                                    attrs="{'invisible': ['|', ('has_invoice', '=', False), ('invoice_payment_state', '=', 'paid')]}"/>
                         </div>
                         
                         <!-- Match Status -->
@@ -328,40 +356,40 @@
                     
                     <!-- Normal form for unmatched lines -->
                     <div attrs="{'invisible': [('is_matched', '=', True)]}">
+                    <group>
                         <group>
-                            <group>
-                                <field name="bon_id" readonly="1"/>
-                                <field name="reference_externe"/>
-                                <field name="date"/>
-                                <field name="numero_declaration"/>
-                                <field name="code_expediteur"/>
-                                <field name="expediteur"/>
-                                <field name="ville_expediteur"/>
-                                <field name="client_final"/>
-                                <field name="destination"/>
-                                <field name="gabarit"/>
-                                <field name="nombre_colis"/>
-                                <field name="valeur_declaree"/>
-                                <field name="poids_kg"/>
-                                <field name="retour_fonds_oui_non"/>
-                                <field name="montant_a_retourner"/>
-                                <field name="statut"/>
-                                <field name="etat_envoi_retour"/>
-                                <field name="etape"/>
-                                <field name="cout_livraison"/>
-                                <field name="retour_de_fonds"/>
-                                <field name="assurance"/>
-                                <field name="frais_preparation"/>
-                                <field name="frais_ramassage"/>
-                                <field name="facturation_slm"/>
-                                <field name="date_traitement"/>
-                                <field name="virement"/>
-                                <field name="demande"/>
-                            </group>
-                            <group>
-                                <field name="is_duplicate" readonly="1"/>
-                            </group>
+                            <field name="bon_id" readonly="1"/>
+                            <field name="reference_externe"/>
+                            <field name="date"/>
+                            <field name="numero_declaration"/>
+                            <field name="code_expediteur"/>
+                            <field name="expediteur"/>
+                            <field name="ville_expediteur"/>
+                            <field name="client_final"/>
+                            <field name="destination"/>
+                            <field name="gabarit"/>
+                            <field name="nombre_colis"/>
+                            <field name="valeur_declaree"/>
+                            <field name="poids_kg"/>
+                            <field name="retour_fonds_oui_non"/>
+                            <field name="montant_a_retourner"/>
+                            <field name="statut"/>
+                            <field name="etat_envoi_retour"/>
+                            <field name="etape"/>
+                            <field name="cout_livraison"/>
+                            <field name="retour_de_fonds"/>
+                            <field name="assurance"/>
+                            <field name="frais_preparation"/>
+                            <field name="frais_ramassage"/>
+                            <field name="facturation_slm"/>
+                            <field name="date_traitement"/>
+                            <field name="virement"/>
+                            <field name="demande"/>
                         </group>
+                        <group>
+                            <field name="is_duplicate" readonly="1"/>
+                        </group>
+                    </group>
                     </div>
                 </sheet>
                 <div class="oe_chatter">

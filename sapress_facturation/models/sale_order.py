@@ -5,11 +5,8 @@ from odoo.exceptions import UserError
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
-    referenc_extern = fields.Char(
-        string="Référence Externe",
-        index=True,
-        help="External reference used for reconciliation with imported XLSX lines.",
-    )
+    # Note: reference_externe field is provided by external_reference module
+    # No need to define it here to avoid duplicates
 
     is_invoice_paid = fields.Boolean(
         string="Invoice Paid",
@@ -34,16 +31,13 @@ class SaleOrder(models.Model):
         """Action to pay the sale order invoice."""
         self.ensure_one()
         
-        # Get or create invoice
-        if not self.invoice_ids:
-            self._create_invoices()
-        
+        # Do NOT create invoice automatically - only use existing invoices
         invoice = self.invoice_ids.filtered(lambda inv: inv.state == 'draft')
         if not invoice:
             invoice = self.invoice_ids[0] if self.invoice_ids else None
         
         if not invoice:
-            raise UserError(_("Aucune facture trouvée pour cette commande."))
+            raise UserError(_("Aucune facture trouvée pour cette commande. Veuillez créer la facture manuellement."))
         
         if invoice.payment_state == 'paid':
             return {

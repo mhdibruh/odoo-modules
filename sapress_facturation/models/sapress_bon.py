@@ -1,5 +1,6 @@
 import base64
 from io import BytesIO
+from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
@@ -90,6 +91,13 @@ class SapressBon(models.Model):
         store=False,
         string="Matched Sales Orders",
         help="Sales orders that match the imported XLSX lines by Référence externe.",
+    )
+    unique_matched_sale_order_ids = fields.Many2many(
+        "sale.order",
+        compute="_compute_unique_matched_sale_orders",
+        store=False,
+        string="Unique Matched Sales Orders",
+        help="Sales orders that match the imported XLSX lines, showing only one per reference_externe (to align with Sapress table).",
     )
     invoice_ids = fields.Many2many(
         "account.move",
@@ -193,6 +201,71 @@ class SapressBon(models.Model):
             action['res_id'] = self.payment_ids.id
         return action
 
+    @api.depends("matched_line_ids", "matched_line_ids.reference_externe", "matched_sale_order_ids", "sale_order_ids")
+    def _compute_unique_matched_sale_orders(self):
+        """Compute unique matched sales orders (one per reference_externe) to align with Sapress table.
+        
+        This ensures the Vente table shows only one sale order per reference_externe,
+        matching the Sapress table which shows only the first occurrence of each reference.
+        """
+        for bon in self:
+            # Use sale_order_ids instead of matched_sale_order_ids for more reliable access
+            if not bon.sale_order_ids:
+                bon.unique_matched_sale_order_ids = self.env["sale.order"].browse()
+                continue
+            
+            # Get unique references from matched_line_ids (same as what appears in Sapress table)
+            sapress_refs = set()
+            if bon.matched_line_ids:
+                for line in bon.matched_line_ids:
+                    if line.reference_externe:
+                        ref = str(line.reference_externe).strip().lower()
+                        if ref:
+                            sapress_refs.add(ref)
+            
+            if not sapress_refs:
+                # If no matched_line_ids, use all sale_order_ids but still deduplicate
+                sapress_refs = None  # Will match all references
+            
+            # Group by reference_externe and take the first (newest) one for each reference
+            unique_orders = self.env["sale.order"]
+            seen_refs = set()
+            
+            # Sort matched orders by date desc to get newest first
+            sorted_orders = bon.sale_order_ids.sorted("date_order", reverse=True)
+            
+            for so in sorted_orders:
+                # Get the reference_externe value (from external_reference module)
+                so_ref = None
+                if so.reference_externe:
+                    so_ref = str(so.reference_externe).strip().lower()
+                elif so.client_order_ref:
+                    so_ref = str(so.client_order_ref).strip().lower()
+                
+                if not so_ref:
+                    continue
+                
+                # Only include if this reference is in the Sapress table (or all if sapress_refs is None)
+                # and we haven't seen it yet
+                if (sapress_refs is None or so_ref in sapress_refs) and so_ref not in seen_refs:
+                    unique_orders |= so
+                    seen_refs.add(so_ref)
+            
+            # Sort by reference_externe to match Sapress table order
+            # Create a list of tuples (ref, order) for sorting
+            orders_with_refs = []
+            for so in unique_orders:
+                so_ref = None
+                if so.reference_externe:
+                    so_ref = str(so.reference_externe).strip().lower()
+                elif so.client_order_ref:
+                    so_ref = str(so.client_order_ref).strip().lower()
+                orders_with_refs.append((so_ref or '', so))
+            
+            # Sort by reference and extract orders
+            orders_with_refs.sort(key=lambda x: x[0])
+            bon.unique_matched_sale_order_ids = self.env["sale.order"].browse([so.id for _, so in orders_with_refs])
+    
     @api.depends("line_ids", "line_ids.reference_externe", "xlsx_imported")
     def _compute_matched_sale_orders(self):
         """Compute matched sales orders by comparing reference_externe from XLSX with sale orders, sorted by date desc."""
@@ -215,18 +288,25 @@ class SapressBon(models.Model):
 
             # Search for all sale orders matching any reference_externe from the XLSX
             # We need to search all sales and filter by normalized comparison
-            # Get all sale orders with referenc_extern in the company
+            # Get all sale orders with reference_externe in the company
+            # Filter by date: from 2 months before bon date to bon date
+            bon_date = bon.date or fields.Date.today()
+            date_from = bon_date - relativedelta(months=2)
+            date_to = bon_date
+            
             all_sales = SaleOrder.search(
                 [
-                    ("referenc_extern", "!=", False),
+                    ("reference_externe", "!=", False),
                     ("company_id", "in", (False, bon.company_id.id)),
+                    ("date_order", ">=", date_from),
+                    ("date_order", "<=", date_to),
                 ]
             )
             
             # Filter by normalized comparison (case-insensitive, trimmed)
             matched_orders = all_sales.filtered(
-                lambda so: so.referenc_extern
-                and str(so.referenc_extern).strip().lower() in line_refs
+                lambda so: so.reference_externe
+                and str(so.reference_externe).strip().lower() in line_refs
             )
             
             # Sort by date desc (newest first) and assign recordset directly
@@ -246,7 +326,7 @@ class SapressBon(models.Model):
         - Decode and stream-read the XLSX file (read_only) for performance.
         - Create `sapress.bon.line` records from the spreadsheet rows.
         - Collect all `Référence externe` values from the file.
-        - Search and link all `sale.order` having the same `referenc_extern`.
+        - Search and link all `sale.order` having the same `reference_externe`.
         - Show only matched records sorted by date (newest first).
         """
         self.ensure_one()
@@ -274,8 +354,37 @@ class SapressBon(models.Model):
             raise UserError(error_msg) from exc
 
         # Decode file content
-        file_content = base64.b64decode(self.xlsx_file)
-        workbook = load_workbook(filename=BytesIO(file_content), read_only=True, data_only=True)
+        try:
+            file_content = base64.b64decode(self.xlsx_file)
+        except Exception as e:
+            raise UserError(_("Error decoding the uploaded file. Please ensure the file is valid. Error: %s") % str(e))
+        
+        # Validate that the file is not empty
+        if not file_content:
+            raise UserError(_("The uploaded file appears to be empty. Please upload a valid XLSX file."))
+        
+        # Validate that the file starts with XLSX signature (PK header for zip files)
+        # XLSX files are zip archives, so they should start with PK (0x50 0x4B)
+        if len(file_content) < 4 or file_content[:2] != b'PK':
+            raise UserError(_(
+                "The uploaded file does not appear to be a valid XLSX file. "
+                "XLSX files must be Microsoft Excel files (.xlsx format). "
+                "Please ensure you are uploading a valid Excel file."
+            ))
+        
+        # Try to load the workbook
+        try:
+            workbook = load_workbook(filename=BytesIO(file_content), read_only=True, data_only=True)
+        except Exception as e:
+            error_msg = _(
+                "Error reading the XLSX file. The file may be corrupted or not a valid Excel file.\n\n"
+                "Error details: %(error)s\n\n"
+                "Please ensure:\n"
+                "- The file is a valid .xlsx file (not .xls or other format)\n"
+                "- The file is not corrupted\n"
+                "- The file is not password protected"
+            ) % {"error": str(e)}
+            raise UserError(error_msg) from e
         sheet = workbook.active
 
         # Expect the first row to be headers in the given order.
@@ -412,17 +521,41 @@ class SapressBon(models.Model):
         # Bulk create imported lines for performance.
         created_lines = BonLine.create(line_vals_list)
         
-        # Log file upload and import
-        self.message_post(
-            body=_(
-                "<b>Fichier XLSX importé :</b> %s<br/>"
-                "<b>Lignes importées :</b> %d ligne(s)<br/>"
-                "<small>Importé par %s</small>"
-            ) % (self.xlsx_filename or _("Fichier"), len(created_lines), self.env.user.name),
+        # Create attachment for the uploaded XLSX file to display in chatter
+        attachment = None
+        if self.xlsx_file:
+            # Create a new attachment for the chatter message
+            attachment = self.env['ir.attachment'].create({
+                'name': self.xlsx_filename or 'imported_file.xlsx',
+                'type': 'binary',
+                'datas': self.xlsx_file,
+                'res_model': 'mail.message',
+                'res_id': 0,  # Will be updated when message is created
+                'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            })
+        
+        # Log file upload and import with attachment
+        message_body = _(
+            "<b>Fichier XLSX importé :</b> %s<br/>"
+            "<b>Lignes importées :</b> %d ligne(s)<br/>"
+            "<small>Importé par %s</small>"
+        ) % (self.xlsx_filename or _("Fichier"), len(created_lines), self.env.user.name)
+        
+        # Post message with attachment
+        message = self.message_post(
+            body=message_body,
             author_id=self.env.user.partner_id.id,
             message_type='notification',
-            subtype_xmlid='mail.mt_note'
+            subtype_xmlid='mail.mt_note',
+            attachment_ids=[attachment.id] if attachment else []
         )
+        
+        # Update attachment res_id to link it to the message
+        if attachment:
+            attachment.write({
+                'res_model': 'mail.message',
+                'res_id': message.id,
+            })
         
         # Refresh to ensure line_ids is available
         self.refresh()
@@ -465,16 +598,38 @@ class SapressBon(models.Model):
                 },
             }
         
-        # Get ALL sales and do normalized comparison (most reliable)
-        all_sales = SaleOrder.search([])
+        # Get sales within date range: from 2 months before bon date to bon date
+        # This optimizes the search by limiting to relevant period
+        bon_date = self.date or fields.Date.today()
+        date_from = bon_date - relativedelta(months=2)
+        date_to = bon_date
+        
+        # Search sale orders within the date range for optimization
+        # Only check orders from 2 months before bon creation date to bon creation date
+        all_sales = SaleOrder.search([
+            ("date_order", ">=", date_from),
+            ("date_order", "<=", date_to),
+        ])
+        
+        # Log the date range used for optimization
+        self.message_post(
+            body=_(
+                "<b>Recherche de correspondances :</b><br/>"
+                "• Période : du %s au %s<br/>"
+                "• Nombre de commandes de vente dans la période : %d<br/>"
+                "<small>Optimisation : recherche limitée aux 2 derniers mois</small>"
+            ) % (date_from.strftime('%d/%m/%Y'), date_to.strftime('%d/%m/%Y'), len(all_sales)),
+            author_id=self.env.user.partner_id.id,
+            message_type='notification',
+            subtype_xmlid='mail.mt_note'
+        )
         
         # Filter by normalized comparison (case-insensitive, trimmed)
         # Check reference_externe field (the actual field that contains the values)
         all_matched_orders = all_sales.filtered(
             lambda so: (
-                (hasattr(so, 'reference_externe') and so.reference_externe and str(so.reference_externe).strip().lower() in normalized_xlsx_refs)
+                (so.reference_externe and str(so.reference_externe).strip().lower() in normalized_xlsx_refs)
                 or (so.client_order_ref and str(so.client_order_ref).strip().lower() in normalized_xlsx_refs)
-                or (hasattr(so, 'referenc_extern') and so.referenc_extern and str(so.referenc_extern).strip().lower() in normalized_xlsx_refs)
             )
         )
         
@@ -490,12 +645,10 @@ class SapressBon(models.Model):
             # Collect all matched references (normalized)
             order_refs = set()
             for so in all_matched_orders:
-                if hasattr(so, "reference_externe") and so.reference_externe:
+                if so.reference_externe:
                     order_refs.add(str(so.reference_externe).strip().lower())
                 if so.client_order_ref:
                     order_refs.add(str(so.client_order_ref).strip().lower())
-                if hasattr(so, "referenc_extern") and so.referenc_extern:
-                    order_refs.add(str(so.referenc_extern).strip().lower())
 
             # Bulk mark matched lines (safer than per-record assignment)
             matched_lines = created_lines.filtered(
@@ -584,4 +737,262 @@ class SapressBon(models.Model):
             "tag": "reload",
         }
     
+    def action_create_all_invoices(self):
+        """Create invoices for all sale orders that don't have invoices yet, using XLSX amounts."""
+        self.ensure_one()
+        
+        if not self.xlsx_imported:
+            raise UserError(_("Veuillez d'abord importer le fichier XLSX."))
+        
+        if not self.sale_order_ids:
+            raise UserError(_("Aucune commande de vente trouvée pour ce bon."))
+        
+        # Find all sale orders without invoices
+        sale_orders_without_invoices = self.sale_order_ids.filtered(
+            lambda so: not so.invoice_ids
+        )
+        
+        if not sale_orders_without_invoices:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Aucune facture à créer"),
+                    "message": _("Toutes les commandes de vente ont déjà des factures."),
+                    "type": "info",
+                    "sticky": False,
+                },
+            }
+        
+        created_count = 0
+        errors = []
+        
+        # Create invoice for each sale order
+        for sale_order in sale_orders_without_invoices:
+            try:
+                # Find the matching bon line for this sale order
+                matching_line = None
+                so_ref = None
+                if sale_order.reference_externe:
+                    so_ref = str(sale_order.reference_externe).strip().lower()
+                elif sale_order.client_order_ref:
+                    so_ref = str(sale_order.client_order_ref).strip().lower()
+                
+                if so_ref:
+                    # Find the first matched line with this reference
+                    matching_line = self.line_ids.filtered(
+                        lambda l: l.is_matched 
+                        and l.reference_externe 
+                        and str(l.reference_externe).strip().lower() == so_ref
+                        and l.matching_sale_order_id.id == sale_order.id
+                    )
+                    if matching_line:
+                        matching_line = matching_line[0]  # Take first match
+                
+                if not matching_line:
+                    errors.append(_("Aucune ligne XLSX correspondante trouvée pour %s") % sale_order.name)
+                    continue
+                
+                if not matching_line.montant_a_retourner or matching_line.montant_a_retourner <= 0:
+                    errors.append(_("Le montant à retourner est invalide pour %s") % sale_order.name)
+                    continue
+                
+                # Check if invoice already exists to avoid duplicates
+                if sale_order.invoice_ids:
+                    # Skip if invoice already exists
+                    continue
+                
+                # Create invoice manually to bypass delivery check
+                xlsx_amount = matching_line.montant_a_retourner
+                
+                # Prepare invoice values from sale order
+                invoice_vals = sale_order._prepare_invoice()
+                invoice_vals.update({
+                    'move_type': 'out_invoice',
+                    'invoice_origin': sale_order.name,
+                    'invoice_user_id': sale_order.user_id.id,
+                })
+                
+                # Create invoice
+                invoice = self.env['account.move'].create(invoice_vals)
+                
+                # Copy sale order lines to invoice lines using _prepare_invoice_line
+                for order_line in sale_order.order_line:
+                    # Use the sale order's method to prepare invoice line
+                    invoice_line_vals = order_line._prepare_invoice_line()
+                    invoice_line_vals['move_id'] = invoice.id
+                    # Force quantity to be the ordered quantity (bypass delivery check)
+                    invoice_line_vals['quantity'] = order_line.product_uom_qty
+                    self.env['account.move.line'].create(invoice_line_vals)
+                
+                # Link invoice to sale order
+                sale_order.write({'invoice_ids': [(4, invoice.id)]})
+                
+                # Calculate the ratio to adjust prices proportionally to match XLSX amount
+                original_total = sale_order.amount_total or 1.0
+                price_ratio = xlsx_amount / original_total if original_total > 0 else 1.0
+                
+                # Adjust all invoice line prices proportionally
+                if invoice.invoice_line_ids:
+                    for line in invoice.invoice_line_ids:
+                        original_line_total = line.price_unit * line.quantity
+                        if original_line_total > 0:
+                            new_line_total = original_line_total * price_ratio
+                            line.write({
+                                'price_unit': new_line_total / line.quantity if line.quantity > 0 else new_line_total,
+                            })
+                
+                # Recompute invoice totals
+                invoice._compute_amount()
+                
+                # Fine-tune to ensure the invoice total (including taxes) matches the XLSX amount exactly
+                # The issue is that taxes are recalculated after price adjustments, so we need to account for that
+                if abs(invoice.amount_total - xlsx_amount) > 0.01:
+                    difference = xlsx_amount - invoice.amount_total
+                    if invoice.invoice_line_ids:
+                        first_line = invoice.invoice_line_ids[0]
+                        
+                        # Calculate the effective tax rate for this line
+                        # If the line has taxes, we need to adjust the base price accounting for taxes
+                        if first_line.tax_ids and first_line.quantity > 0:
+                            # Get the average tax rate
+                            tax_amount_total = sum(first_line.tax_ids.mapped('amount'))
+                            tax_rate = tax_amount_total / 100.0
+                            
+                            # The difference in total needs to be converted to a base price difference
+                            # If total = base * (1 + tax_rate), then base = total / (1 + tax_rate)
+                            # So base_adjustment = total_difference / (1 + tax_rate)
+                            base_adjustment = difference / (1.0 + tax_rate)
+                            price_adjustment = base_adjustment / first_line.quantity
+                        else:
+                            # No taxes or zero quantity, direct adjustment
+                            price_adjustment = difference / first_line.quantity if first_line.quantity > 0 else difference
+                        
+                        # Apply the adjustment
+                        first_line.write({'price_unit': first_line.price_unit + price_adjustment})
+                        invoice._compute_amount()
+                        
+                        # If still not matching after tax-aware adjustment, make a final direct adjustment
+                        if abs(invoice.amount_total - xlsx_amount) > 0.01:
+                            final_difference = xlsx_amount - invoice.amount_total
+                            # Direct adjustment to price_unit (this will affect taxes, but we need exact match)
+                            final_price_adjustment = final_difference / first_line.quantity if first_line.quantity > 0 else final_difference
+                            first_line.write({'price_unit': first_line.price_unit + final_price_adjustment})
+                            invoice._compute_amount()
+                
+                created_count += 1
+                
+            except Exception as e:
+                errors.append(_("Erreur pour %s: %s") % (sale_order.name, str(e)))
+        
+        # Log results
+        if created_count > 0:
+            self.message_post(
+                body=_(
+                    "<b>Factures créées en masse :</b> %d facture(s) créée(s)<br/>"
+                    "<small>Par %s</small>"
+                ) % (created_count, self.env.user.name),
+                author_id=self.env.user.partner_id.id,
+                message_type='notification',
+                subtype_xmlid='mail.mt_note'
+            )
+        
+        if errors:
+            error_msg = _("Erreurs rencontrées :\n%s") % "\n".join(errors)
+            self.message_post(
+                body=_("<b>Erreurs lors de la création des factures :</b><br/>%s") % error_msg,
+                author_id=self.env.user.partner_id.id,
+                message_type='notification',
+                subtype_xmlid='mail.mt_note'
+            )
+        
+        # Reload the page to show updated state (invoice creation is logged in chatter)
+        return {
+            "type": "ir.actions.client",
+            "tag": "reload",
+        }
+    
+    def action_pay_all_invoices(self):
+        """Pay all unpaid invoices from this bon."""
+        self.ensure_one()
+        
+        if not self.invoice_ids:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Aucune facture"),
+                    "message": _("Aucune facture trouvée pour ce bon."),
+                    "type": "info",
+                    "sticky": False,
+                },
+            }
+        
+        # Find all unpaid invoices (only customer invoices/refunds)
+        unpaid_invoices = self.invoice_ids.filtered(
+            lambda inv: inv.move_type in ('out_invoice', 'out_refund') 
+            and inv.payment_state != 'paid'
+        )
+        
+        if not unpaid_invoices:
+            return {
+                "type": "ir.actions.client",
+                "tag": "display_notification",
+                "params": {
+                    "title": _("Toutes les factures sont payées"),
+                    "message": _("Toutes les factures de ce bon sont déjà payées."),
+                    "type": "info",
+                    "sticky": False,
+                },
+            }
+        
+        paid_count = 0
+        errors = []
+        
+        # Process each unpaid invoice
+        for invoice in unpaid_invoices:
+            try:
+                # Confirm invoice if it's in draft
+                if invoice.state == 'draft':
+                    invoice.action_post()
+                
+                # Create payment if invoice is posted and not paid
+                if invoice.state == 'posted' and invoice.payment_state != 'paid':
+                    # Create payment using the payment register wizard
+                    payment_wizard = self.env['account.payment.register'].with_context(
+                        active_model='account.move',
+                        active_ids=invoice.ids,
+                    ).create({})
+                    payment_wizard.action_create_payments()
+                    paid_count += 1
+                    
+            except Exception as e:
+                errors.append(_("Erreur pour %s: %s") % (invoice.name, str(e)))
+        
+        # Log results
+        if paid_count > 0:
+            self.message_post(
+                body=_(
+                    "<b>Paiements créés en masse :</b> %d paiement(s) créé(s)<br/>"
+                    "<small>Par %s</small>"
+                ) % (paid_count, self.env.user.name),
+                author_id=self.env.user.partner_id.id,
+                message_type='notification',
+                subtype_xmlid='mail.mt_note'
+            )
+        
+        if errors:
+            error_msg = _("Erreurs rencontrées :\n%s") % "\n".join(errors)
+            self.message_post(
+                body=_("<b>Erreurs lors de la création des paiements :</b><br/>%s") % error_msg,
+                author_id=self.env.user.partner_id.id,
+                message_type='notification',
+                subtype_xmlid='mail.mt_note'
+            )
+        
+        # Reload the page to show updated state (payment creation is logged in chatter)
+        return {
+            "type": "ir.actions.client",
+            "tag": "reload",
+        }
 

@@ -332,7 +332,7 @@ class InterWarehouseTransfer(models.Model):
                 # Now find the rule that goes FROM supplier warehouse TO this rule's source
                 src_loc_id = rule.location_src_id.id if rule.location_src_id else None
                 if not src_loc_id:
-                    continue
+                        continue
                 
                 # OPTIMIZATION: Build lookup map once instead of nested loops
                 # Map: location_dest_id -> rule with that destination
@@ -375,7 +375,7 @@ class InterWarehouseTransfer(models.Model):
                     if pt and pt.warehouse_id:
                         if pt.warehouse_id.id != receiver_warehouse_id:
                             supplier_warehouse = pt.warehouse_id
-                            break
+                    break
             
             transfer.dest_warehouse_id = supplier_warehouse
 
@@ -729,12 +729,18 @@ class InterWarehouseTransfer(models.Model):
         return partner
 
     @api.model
-    def _cron_auto_confirm_draft_transfers(self, limit=1000):
+    def _cron_auto_confirm_draft_transfers(self, limit=50):
         """Cron: auto-confirm draft transfers at a configured time of day per warehouse.
 
+        Optimized to prevent timeout:
+        - Smaller batch size (50 instead of 1000)
+        - Process one batch per warehouse per run
+        - Better error handling
+        - Processes warehouses one at a time to ensure quick completion
+
         For each warehouse with iwt_auto_confirm_delay_hours set, at the configured
-        local time HH:MM (user/server timezone) we confirm all draft transfers for
-        that warehouse.
+        local time HH:MM (user/server timezone) we confirm draft transfers for
+        that warehouse. Multiple cron runs will process all transfers over time.
         """
         # OPTIMIZATION: Compute datetime once outside the loop
         now_utc = fields.Datetime.now()
@@ -764,64 +770,68 @@ class InterWarehouseTransfer(models.Model):
             if now_local < target_today:
                 continue
 
-            # Once the time is reached for the day, confirm ALL draft transfers
-            # for this warehouse (independently of their creation time).
+            # Once the time is reached for the day, confirm draft transfers for this warehouse
             domain = [
                 ('warehouse_id', '=', wh.id),
                 ('state', '=', 'draft'),
             ]
-            # Process in batches to avoid loading too many records at once
-            while True:
-                drafts = Transfer.search(domain, limit=limit, order='date asc')
-                if not drafts:
-                    break
-                drafts.action_confirm()
-                # State changes from 'draft' to 'confirmed', so they drop out of the domain.
-                if len(drafts) < limit:
-                    break
+            
+            # OPTIMIZATION: Process only 1 batch per warehouse per run (50 transfers max)
+            # This ensures the cron completes quickly. Multiple runs will process all transfers.
+            drafts = Transfer.search(domain, limit=limit, order='date asc')
+            if drafts:
+                try:
+                    drafts.action_confirm()
+                except Exception as e:
+                    _logger.error(
+                        "Error confirming transfers for warehouse %s (id=%s): %s",
+                        wh.name, wh.id, str(e)
+                    )
+                    # Continue with next warehouse instead of breaking entire cron
+                    continue
 
-    @api.constrains('warehouse_id', 'state')
-    def _check_single_draft_per_warehouse(self):
-        """Forbid more than one draft transfer per warehouse at the same time.
+    @api.constrains('route_id', 'state')
+    def _check_single_draft_per_route(self):
+        """Forbid more than one draft transfer per route at the same time.
 
         Business rule:
-        - If there is already a draft IWT for a warehouse, you cannot create another
-          draft for the same warehouse until the first one leaves 'draft' (confirmed/cancelled).
+        - If there is already a draft IWT for a route, you cannot create another
+          draft for the same route until the first one leaves 'draft' (confirmed/cancelled).
         """
-        # Work only on draft records with a warehouse
-        drafts = self.filtered(lambda t: t.state == 'draft' and t.warehouse_id)
+        # Work only on draft records with a route
+        drafts = self.filtered(lambda t: t.state == 'draft' and t.route_id)
         if not drafts:
             return
 
-        # OPTIMIZATION: Batch check - get all existing drafts per warehouse in one query
-        warehouse_ids = list(set(drafts.mapped('warehouse_id').ids))
-        if not warehouse_ids:
+        # OPTIMIZATION: Batch check - get all existing drafts per route in one query
+        route_ids = list(set(drafts.mapped('route_id').ids))
+        if not route_ids:
             return
 
         existing_draft_ids = set(self.ids)
-        # Single search for all existing drafts in these warehouses
+        # Single search for all existing drafts with these routes
         existing_drafts = self.search([
-            ('warehouse_id', 'in', warehouse_ids),
+            ('route_id', 'in', route_ids),
             ('state', '=', 'draft'),
         ])
         
-        # Group by warehouse_id
-        drafts_by_warehouse = {}
+        # Group by route_id
+        drafts_by_route = {}
         for draft in existing_drafts:
             if draft.id not in existing_draft_ids:  # Exclude current records
-                wh_id = draft.warehouse_id.id
-                if wh_id not in drafts_by_warehouse:
-                    drafts_by_warehouse[wh_id] = []
-                drafts_by_warehouse[wh_id].append(draft.id)
+                route_id = draft.route_id.id
+                if route_id not in drafts_by_route:
+                    drafts_by_route[route_id] = []
+                drafts_by_route[route_id].append(draft.id)
 
         # Check each draft against existing ones
         for transfer in drafts:
-            wh_id = transfer.warehouse_id.id
-            if wh_id in drafts_by_warehouse:
+            route_id = transfer.route_id.id
+            if route_id in drafts_by_route:
                 raise ValidationError(
-                    _("Un brouillon de transfert existe déjà pour l'entrepôt '%s'. "
-                      "Veuillez confirmer ou annuler ou Utiliser le transfert existant avant d'en créer un nouveau.")
-                    % transfer.warehouse_id.display_name
+                    _("Un brouillon de transfert existe déjà pour la route '%s'. "
+                      "Veuillez confirmer ou annuler le transfert existant avant d'en créer un nouveau.")
+                    % transfer.route_id.display_name
                 )
 
     def _create_replenishment_pickings(self):
@@ -1394,7 +1404,7 @@ class InterWarehouseTransfer(models.Model):
             )
             if move:
                 line.move_id = move[0].id
-        
+    
         # Ensure the reception picking stays in a waiting state until
         # the delivery picking is validated. We explicitly unreserve it
         # if Odoo auto-reserved it at confirmation time.

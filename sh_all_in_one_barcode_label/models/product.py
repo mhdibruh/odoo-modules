@@ -13,7 +13,7 @@ class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
     sh_price_include_tax = fields.Float('Sales Price Include Taxes',compute='_compute_sh_price_include_tax')
-    sh_cost_include_tax = fields.Float('Cost Price Include Taxes',compute='_compute_sh_cost_include_tax')
+    lude_tax = fields.Float('Cost Price Include Taxes',compute='_compute_sh_cost_include_tax')
     sh_qr_code_image = fields.Binary('QR Code ')
 
     def _compute_sh_price_include_tax(self):

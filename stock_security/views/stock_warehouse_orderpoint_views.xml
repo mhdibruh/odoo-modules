@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue formulaire des règles de réassort -->
+    <record id="view_stock_warehouse_orderpoint_form_inherit" model="ir.ui.view">
+        <field name="name">stock.warehouse.orderpoint.form.inherit.stock.security</field>
+        <field name="model">stock.warehouse.orderpoint</field>
+        <field name="inherit_id" ref="stock.view_warehouse_orderpoint_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_min_qty']" position="after">
+                <field name="stock_security_qty" 
+                       widget="float" 
+                       options="{'precision': 2}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vue liste des règles de réassort -->
+    <record id="view_stock_warehouse_orderpoint_tree_inherit" model="ir.ui.view">
+        <field name="name">stock.warehouse.orderpoint.tree.inherit.stock.security</field>
+        <field name="model">stock.warehouse.orderpoint</field>
+        <field name="inherit_id" ref="stock.view_warehouse_orderpoint_tree_editable"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_min_qty']" position="after">
+                <field name="stock_security_qty" 
+                       widget="float" 
+                       options="{'precision': 2}"
+                       optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vue recherche des règles de réassort -->
+    <record id="view_stock_warehouse_orderpoint_search_inherit" model="ir.ui.view">
+        <field name="name">stock.warehouse.orderpoint.search.inherit.stock.security</field>
+        <field name="model">stock.warehouse.orderpoint</field>
+        <field name="inherit_id" ref="stock.warehouse_orderpoint_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='inactive']" position="after">
+                <filter string="Avec Stock Sécurité" 
+                        name="with_security" 
+                        domain="[('stock_security_qty', '>', 0)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
